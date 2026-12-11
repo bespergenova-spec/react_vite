@@ -2,127 +2,228 @@ import { Link } from 'react-router-dom'
 import { products } from '../data/products'
 import ProductCard from '../components/ProductCard'
 
-const stats = [
-  { label: 'Книг', value: '2 400+', icon: '📖' },
-  { label: 'Курсов', value: '380+', icon: '🎓' },
-  { label: 'Тренингов', value: '120+', icon: '🏋️' },
-  { label: 'Довольных клиентов', value: '95 000+', icon: '❤️' },
-]
+const featured = products.filter(p => p.badge).slice(0, 4)
+const newest = [...products].reverse().slice(0, 4)
 
 const categories = [
-  { id: 'book', label: 'Книги', icon: '📖', desc: 'Бестселлеры и классика', color: 'from-indigo-500 to-indigo-700' },
-  { id: 'course', label: 'Курсы', icon: '🎓', desc: 'Онлайн-обучение', color: 'from-violet-500 to-violet-700' },
-  { id: 'training', label: 'Тренинги', icon: '🏋️', desc: 'Живые программы', color: 'from-amber-500 to-amber-700' },
+  { id: 'book', label: 'Книги', count: '2 400+', note: 'Бестселлеры и классика' },
+  { id: 'course', label: 'Курсы', count: '380+', note: 'Онлайн-обучение' },
+  { id: 'training', label: 'Тренинги', count: '120+', note: 'Живые программы' },
 ]
 
 export default function Home() {
-  const featured = products.filter(p => p.badge).slice(0, 4)
-  const newest = products.slice(-4).reverse()
-
   return (
     <main>
-      {/* Hero */}
-      <section className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-900 text-white py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
-            Знания, которые<br />
-            <span className="text-amber-400">меняют жизнь</span>
+
+      {/* ── Hero ────────────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12 sm:pb-16">
+        {/* Eyebrow */}
+        <div className="flex items-center gap-3 mb-8 pb-4" style={{ borderBottom: '1px solid var(--border)' }}>
+          <span className="text-[11px] uppercase tracking-[0.2em] font-medium" style={{ color: 'var(--muted)' }}>
+            Книги · Курсы · Тренинги
+          </span>
+          <span className="text-[11px] px-2 py-0.5 font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}>
+            Скидки до 40%
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-end">
+          {/* Display heading */}
+          <h1
+            className="font-display font-black leading-[0.92] tracking-tight"
+            style={{ fontSize: 'clamp(3.2rem, 10vw, 6.5rem)', color: 'var(--text)' }}
+          >
+            Знания,<br />которые<br />меняют<br />жизнь
           </h1>
-          <p className="text-indigo-200 text-lg md:text-xl mb-10 max-w-2xl mx-auto">
-            Книги, онлайн-курсы и тренинги для профессионального и личностного роста.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <Link
-              to="/catalog"
-              className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-8 py-3 rounded-full transition-colors text-lg"
+
+          {/* Right column */}
+          <div className="flex flex-col gap-6">
+            <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--muted)' }}>
+              Всё для профессионального роста — от бестселлеров до интенсивных живых тренингов.
+            </p>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/catalog"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 transition-opacity hover:opacity-75"
+                style={{ background: 'var(--text)', color: 'var(--bg)' }}
+              >
+                Смотреть каталог →
+              </Link>
+              <Link
+                to="/catalog?cat=course"
+                className="inline-flex items-center text-sm font-medium px-5 py-2.5 transition-colors"
+                style={{ border: '1px solid var(--border)', color: 'var(--text)' }}
+              >
+                Курсы со скидкой
+              </Link>
+            </div>
+
+            {/* Stats row */}
+            <div
+              className="flex gap-6 sm:gap-10 pt-5"
+              style={{ borderTop: '1px solid var(--border)' }}
             >
-              Смотреть каталог
-            </Link>
-            <Link
-              to="/catalog?cat=course"
-              className="border-2 border-white/40 hover:border-white text-white px-8 py-3 rounded-full transition-colors text-lg"
-            >
-              Курсы со скидкой
-            </Link>
+              {[
+                { n: '2 400+', l: 'Книг' },
+                { n: '380+', l: 'Курсов' },
+                { n: '95K+', l: 'Клиентов' },
+              ].map(s => (
+                <div key={s.l}>
+                  <div className="font-display font-bold text-2xl tabular-nums" style={{ color: 'var(--text)' }}>
+                    {s.n}
+                  </div>
+                  <div className="text-xs mt-0.5 font-medium" style={{ color: 'var(--muted)' }}>
+                    {s.l}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="bg-white border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-2 md:grid-cols-4 gap-6">
-          {stats.map(s => (
-            <div key={s.label} className="text-center">
-              <div className="text-3xl mb-1">{s.icon}</div>
-              <div className="text-2xl font-extrabold text-indigo-700">{s.value}</div>
-              <div className="text-sm text-slate-500">{s.label}</div>
-            </div>
-          ))}
+      {/* ── Categories ──────────────────────────────────────────── */}
+      <section style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+        <div className="max-w-7xl mx-auto">
+          <div
+            className="grid grid-cols-1 sm:grid-cols-3"
+            style={{ '--col-border': 'var(--border)' } as React.CSSProperties}
+          >
+            {categories.map((cat, i) => (
+              <Link
+                key={cat.id}
+                to={`/catalog?cat=${cat.id}`}
+                className="group flex items-start sm:items-center justify-between px-6 py-7 sm:py-10 transition-colors"
+                style={{
+                  borderBottom: i < 2 ? '1px solid var(--border)' : undefined,
+                  borderRight: i < 2 ? undefined : undefined,
+                  color: 'var(--text)',
+                  borderLeft: i > 0 ? '1px solid var(--border)' : undefined,
+                }}
+              >
+                <div>
+                  <div
+                    className="font-display font-bold text-2xl sm:text-3xl transition-opacity group-hover:opacity-50"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {cat.label}
+                  </div>
+                  <div className="text-xs mt-1 font-medium" style={{ color: 'var(--muted)' }}>
+                    {cat.note}
+                  </div>
+                </div>
+                <div className="text-sm font-medium tabular-nums ml-4 shrink-0 mt-1 sm:mt-0" style={{ color: 'var(--muted)' }}>
+                  {cat.count} →
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Categories */}
-      <section className="max-w-7xl mx-auto px-4 py-14">
-        <h2 className="text-2xl font-bold text-slate-800 mb-6">Категории</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {categories.map(c => (
-            <Link
-              key={c.id}
-              to={`/catalog?cat=${c.id}`}
-              className={`bg-gradient-to-br ${c.color} rounded-2xl p-8 text-white flex items-center gap-5 hover:scale-[1.02] transition-transform shadow-lg`}
-            >
-              <span className="text-5xl">{c.icon}</span>
-              <div>
-                <div className="text-xl font-bold">{c.label}</div>
-                <div className="text-white/70 text-sm mt-1">{c.desc}</div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Featured */}
-      <section className="max-w-7xl mx-auto px-4 pb-14">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-slate-800">Хиты продаж</h2>
-          <Link to="/catalog" className="text-indigo-600 text-sm font-medium hover:underline">
+      {/* ── Featured products ───────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <div className="flex items-baseline justify-between mb-6">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl" style={{ color: 'var(--text)' }}>
+            Хиты продаж
+          </h2>
+          <Link
+            to="/catalog"
+            className="text-sm font-medium transition-opacity hover:opacity-50"
+            style={{ color: 'var(--muted)' }}
+          >
             Все →
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-gap-px">
           {featured.map(p => <ProductCard key={p.id} product={p} />)}
         </div>
       </section>
 
-      {/* Banner */}
-      <section className="max-w-7xl mx-auto px-4 pb-14">
-        <div className="bg-gradient-to-r from-amber-50 to-amber-100 border border-amber-200 rounded-2xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-6">
-          <div className="text-5xl">🎁</div>
-          <div className="flex-1">
-            <h3 className="text-2xl font-bold text-slate-800">Скидка 30% на все курсы</h3>
-            <p className="text-slate-600 mt-1">До конца месяца — прокачай навыки по лучшей цене.</p>
+      {/* ── Promo banner ────────────────────────────────────────── */}
+      <section style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <div>
+            <span
+              className="text-[10px] uppercase tracking-[0.2em] font-semibold"
+              style={{ color: 'var(--accent)' }}
+            >
+              Акция месяца
+            </span>
+            <h3 className="font-display font-bold text-2xl sm:text-3xl mt-1.5" style={{ color: 'var(--text)' }}>
+              −30% на все курсы
+            </h3>
+            <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
+              До конца декабря 2024
+            </p>
           </div>
           <Link
             to="/catalog?cat=course"
-            className="bg-amber-500 hover:bg-amber-400 text-white font-bold px-8 py-3 rounded-full transition-colors shrink-0"
+            className="text-sm font-semibold px-6 py-3 shrink-0 transition-opacity hover:opacity-80"
+            style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
           >
-            Смотреть курсы
+            Смотреть курсы →
           </Link>
         </div>
       </section>
 
-      {/* Newest */}
-      <section className="max-w-7xl mx-auto px-4 pb-14">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-slate-800">Новинки</h2>
-          <Link to="/catalog" className="text-indigo-600 text-sm font-medium hover:underline">
+      {/* ── New arrivals ────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <div className="flex items-baseline justify-between mb-6">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl" style={{ color: 'var(--text)' }}>
+            Новинки
+          </h2>
+          <Link
+            to="/catalog"
+            className="text-sm font-medium transition-opacity hover:opacity-50"
+            style={{ color: 'var(--muted)' }}
+          >
             Все →
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-gap-px">
           {newest.map(p => <ProductCard key={p.id} product={p} />)}
         </div>
       </section>
+
+      {/* ── Newsletter ──────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+        <div
+          className="flex flex-col sm:flex-row items-start sm:items-center gap-5 px-6 sm:px-10 py-8 sm:py-10"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          <div className="flex-1">
+            <h3 className="font-display font-bold text-xl" style={{ color: 'var(--text)' }}>
+              Скидка 10% на первый заказ
+            </h3>
+            <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
+              Подпишитесь на рассылку и получите промокод
+            </p>
+          </div>
+          <form className="flex gap-2 w-full sm:w-auto" onSubmit={e => e.preventDefault()}>
+            <input
+              type="email"
+              placeholder="Ваш email"
+              className="flex-1 sm:w-56 text-sm px-3 py-2.5"
+              style={{
+                border: '1px solid var(--border)',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none',
+              }}
+            />
+            <button
+              type="submit"
+              className="text-sm font-semibold px-5 py-2.5 shrink-0 transition-opacity hover:opacity-75"
+              style={{ background: 'var(--text)', color: 'var(--bg)' }}
+            >
+              Подписаться
+            </button>
+          </form>
+        </div>
+      </section>
+
     </main>
   )
 }

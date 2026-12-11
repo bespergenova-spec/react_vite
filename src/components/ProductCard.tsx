@@ -2,82 +2,87 @@ import { Link } from 'react-router-dom'
 import type { Product } from '../types'
 import { useCart } from '../store/cartContext'
 
-const categoryIcon: Record<string, string> = {
-  book: '📖',
-  course: '🎓',
-  training: '🏋️',
-}
-
 const categoryLabel: Record<string, string> = {
   book: 'Книга',
   course: 'Курс',
   training: 'Тренинг',
 }
 
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span className="text-amber-400 text-sm">
-      {'★'.repeat(Math.floor(rating))}
-      {rating % 1 >= 0.5 ? '½' : ''}
-    </span>
-  )
-}
-
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart()
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col group">
-      <Link to={`/product/${product.id}`} className="relative overflow-hidden block">
-        <img
-          src={product.image}
-          alt={product.title}
-          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        {product.badge && (
-          <span className="absolute top-3 left-3 bg-indigo-600 text-white text-xs font-bold px-2 py-1 rounded-full">
-            {product.badge}
-          </span>
-        )}
-        <span className="absolute top-3 right-3 bg-white/90 backdrop-blur text-xs font-medium px-2 py-1 rounded-full text-slate-600">
-          {categoryIcon[product.category]} {categoryLabel[product.category]}
-        </span>
+    <article className="card-article flex flex-row sm:flex-col h-full">
+      {/* Image */}
+      <Link to={`/product/${product.id}`} className="img-scale card-img-link block">
+        <img src={product.image} alt={product.title} className="card-img" />
       </Link>
 
-      <div className="p-4 flex flex-col flex-1">
-        <Link to={`/product/${product.id}`}>
-          <h3 className="font-semibold text-slate-800 leading-snug hover:text-indigo-600 transition-colors line-clamp-2">
-            {product.title}
-          </h3>
-        </Link>
-        <p className="text-sm text-slate-500 mt-1">{product.author}</p>
-
-        <div className="flex items-center gap-2 mt-2">
-          <Stars rating={product.rating} />
-          <span className="text-xs text-slate-400">{product.rating} ({product.reviewCount})</span>
+      {/* Content */}
+      <div className="flex flex-col flex-1 p-3 sm:p-4 min-w-0">
+        {/* Category + badge */}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span
+            className="text-[10px] uppercase tracking-[0.15em] font-medium"
+            style={{ color: 'var(--muted)' }}
+          >
+            {categoryLabel[product.category]}
+          </span>
+          {product.badge && (
+            <span
+              className="text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 shrink-0"
+              style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
+            >
+              {product.badge}
+            </span>
+          )}
         </div>
 
-        <p className="text-xs text-slate-500 mt-2 line-clamp-2 flex-1">{product.description}</p>
+        {/* Title + author */}
+        <Link to={`/product/${product.id}`} className="flex-1 min-w-0">
+          <h3
+            className="font-display font-bold text-sm sm:text-base leading-tight line-clamp-2 transition-opacity hover:opacity-60"
+            style={{ color: 'var(--text)' }}
+          >
+            {product.title}
+          </h3>
+          <p className="text-xs mt-1 truncate" style={{ color: 'var(--muted)' }}>
+            {product.author}
+          </p>
+        </Link>
 
-        <div className="mt-4 flex items-center justify-between">
-          <div>
-            <span className="text-lg font-bold text-slate-900">
+        {/* Rating */}
+        <div className="flex items-center gap-1.5 mt-2">
+          <span className="text-[11px] font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
+            {product.rating}
+          </span>
+          <span className="text-[11px]" style={{ color: 'var(--accent)' }}>★</span>
+          <span className="text-[10px]" style={{ color: 'var(--muted)' }}>
+            ({product.reviewCount.toLocaleString('ru-RU')})
+          </span>
+        </div>
+
+        {/* Price + CTA */}
+        <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--text)' }}>
               {product.price.toLocaleString('ru-RU')} ₽
             </span>
             {product.oldPrice && (
-              <span className="text-sm text-slate-400 line-through ml-2">
+              <span className="text-xs line-through" style={{ color: 'var(--muted)' }}>
                 {product.oldPrice.toLocaleString('ru-RU')} ₽
               </span>
             )}
           </div>
           <button
             onClick={() => add(product)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors active:scale-95"
+            className="text-[11px] font-semibold px-2.5 py-1.5 transition-opacity hover:opacity-70 shrink-0"
+            style={{ background: 'var(--text)', color: 'var(--bg)' }}
           >
-            В корзину
+            + В корзину
           </button>
         </div>
       </div>
-    </div>
+    </article>
   )
 }

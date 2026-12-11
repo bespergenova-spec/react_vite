@@ -4,18 +4,18 @@ import { products, categoryLabels } from '../data/products'
 import type { Category } from '../types'
 import ProductCard from '../components/ProductCard'
 
-const sortOptions = [
-  { value: 'popular', label: 'По популярности' },
-  { value: 'price_asc', label: 'Дешевле сначала' },
-  { value: 'price_desc', label: 'Дороже сначала' },
-  { value: 'rating', label: 'По рейтингу' },
+const tabs = [
+  { id: 'all', label: 'Все' },
+  { id: 'book', label: 'Книги' },
+  { id: 'course', label: 'Курсы' },
+  { id: 'training', label: 'Тренинги' },
 ]
 
-const categoryTabs: Array<{ id: string; label: string; icon: string }> = [
-  { id: 'all', label: 'Все', icon: '🛍️' },
-  { id: 'book', label: 'Книги', icon: '📖' },
-  { id: 'course', label: 'Курсы', icon: '🎓' },
-  { id: 'training', label: 'Тренинги', icon: '🏋️' },
+const sortOptions = [
+  { value: 'popular', label: 'По популярности' },
+  { value: 'price_asc', label: 'Дешевле' },
+  { value: 'price_desc', label: 'Дороже' },
+  { value: 'rating', label: 'По рейтингу' },
 ]
 
 export default function Catalog() {
@@ -28,6 +28,7 @@ export default function Catalog() {
     const next = new URLSearchParams(params)
     if (id === 'all') next.delete('cat')
     else next.set('cat', id)
+    next.delete('q')
     setParams(next)
   }
 
@@ -51,34 +52,44 @@ export default function Catalog() {
   }, [cat, q, sort])
 
   return (
-    <main className="max-w-7xl mx-auto px-4 py-10">
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold text-slate-800">
-          {q ? `Результаты поиска: «${q}»` : (categoryLabels[cat] ?? 'Каталог')}
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+      {/* Page title */}
+      <div className="mb-8" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1.25rem' }}>
+        <h1 className="font-display font-bold text-3xl sm:text-4xl" style={{ color: 'var(--text)' }}>
+          {q ? `«${q}»` : (categoryLabels[cat] ?? 'Каталог')}
         </h1>
-        <p className="text-slate-500 mt-1">{filtered.length} товаров</p>
+        <p className="text-sm mt-1.5 font-medium" style={{ color: 'var(--muted)' }}>
+          {filtered.length} {filtered.length === 1 ? 'товар' : filtered.length < 5 ? 'товара' : 'товаров'}
+        </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 flex-wrap mb-6">
-        {categoryTabs.map(t => (
-          <button
-            key={t.id}
-            onClick={() => setCategory(t.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-              cat === t.id
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-400'
-            }`}
-          >
-            {t.icon} {t.label}
-          </button>
-        ))}
+      {/* Controls */}
+      <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
+        {/* Category tabs */}
+        <div className="flex items-end gap-5 overflow-x-auto pb-px scroll-snap-x">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              onClick={() => setCategory(t.id)}
+              className={`cat-tab${cat === t.id ? ' active' : ''}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
+        {/* Sort */}
         <select
           value={sort}
           onChange={e => setSort(e.target.value)}
-          className="ml-auto border border-slate-200 rounded-full px-4 py-2 text-sm text-slate-600 focus:outline-none focus:border-indigo-400 bg-white"
+          className="text-sm py-1.5 px-3 font-medium shrink-0"
+          style={{
+            background: 'var(--bg)',
+            color: 'var(--text)',
+            border: '1px solid var(--border)',
+            outline: 'none',
+          }}
         >
           {sortOptions.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -86,14 +97,19 @@ export default function Catalog() {
         </select>
       </div>
 
+      {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="text-center py-24 text-slate-400">
-          <div className="text-6xl mb-4">🔍</div>
-          <p className="text-xl">Ничего не найдено</p>
-          <p className="text-sm mt-2">Попробуйте изменить запрос или категорию</p>
+        <div className="py-24 text-center">
+          <p className="font-display font-bold text-4xl" style={{ color: 'var(--border)' }}>Пусто</p>
+          <p className="text-sm mt-3" style={{ color: 'var(--muted)' }}>
+            Попробуйте изменить запрос или выбрать другую категорию
+          </p>
+          <button onClick={() => { setParams({}); }} className="mt-5 text-sm font-medium transition-opacity hover:opacity-60" style={{ color: 'var(--accent)' }}>
+            Сбросить фильтры
+          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 grid-gap-px">
           {filtered.map(p => <ProductCard key={p.id} product={p} />)}
         </div>
       )}

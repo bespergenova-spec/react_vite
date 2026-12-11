@@ -3,6 +3,7 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import CartDrawer from './components/CartDrawer'
 import { CartProvider } from './store/cartContext'
+import { ThemeProvider } from './store/themeContext'
 import Home from './pages/Home'
 import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
@@ -11,6 +12,7 @@ import Cart from './pages/Cart'
 export default function App() {
   return (
     <BrowserRouter>
+      <ThemeProvider>
       <CartProvider>
         <div className="min-h-screen bg-slate-50 flex flex-col">
           <Header />
@@ -26,6 +28,7 @@ export default function App() {
           <Footer />
         </div>
       </CartProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }

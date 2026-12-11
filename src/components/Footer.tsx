@@ -2,44 +2,76 @@ import { Link } from 'react-router-dom'
 
 export default function Footer() {
   return (
-    <footer className="bg-slate-900 text-slate-400 mt-20">
-      <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-2xl">📚</span>
-            <span className="font-bold text-white text-lg">Знания</span>
+    <footer style={{ borderTop: '1px solid var(--border)', background: 'var(--surface)' }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+
+        {/* Top */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 py-10 sm:py-12">
+          <div className="col-span-2 sm:col-span-1">
+            <span className="font-display font-bold text-xl" style={{ color: 'var(--text)' }}>Знания</span>
+            <p className="text-sm mt-3 leading-relaxed max-w-xs" style={{ color: 'var(--muted)' }}>
+              Книги, курсы и тренинги для тех, кто хочет расти — профессионально и лично.
+            </p>
           </div>
-          <p className="text-sm leading-relaxed">
-            Интернет-магазин книг, онлайн-курсов и тренингов для профессионального роста.
-          </p>
+
+          {[
+            {
+              title: 'Каталог',
+              links: [
+                { to: '/catalog?cat=book', label: 'Книги' },
+                { to: '/catalog?cat=course', label: 'Курсы' },
+                { to: '/catalog?cat=training', label: 'Тренинги' },
+              ],
+            },
+            {
+              title: 'Компания',
+              links: [
+                { to: '#', label: 'О нас' },
+                { to: '#', label: 'Блог' },
+                { to: '#', label: 'Контакты' },
+              ],
+            },
+            {
+              title: 'Поддержка',
+              links: [
+                { to: '#', label: 'Оплата и доставка' },
+                { to: '#', label: 'Возврат' },
+                { to: '#', label: 'FAQ' },
+              ],
+            },
+          ].map(section => (
+            <div key={section.title}>
+              <p className="text-xs uppercase tracking-widest font-semibold mb-4" style={{ color: 'var(--muted)' }}>
+                {section.title}
+              </p>
+              <ul className="space-y-2.5">
+                {section.links.map(l => (
+                  <li key={l.label}>
+                    <Link
+                      to={l.to}
+                      className="text-sm transition-opacity hover:opacity-50"
+                      style={{ color: 'var(--text)' }}
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-        <div>
-          <h4 className="text-white font-semibold mb-4">Каталог</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link to="/catalog?cat=book" className="hover:text-white transition-colors">Книги</Link></li>
-            <li><Link to="/catalog?cat=course" className="hover:text-white transition-colors">Курсы</Link></li>
-            <li><Link to="/catalog?cat=training" className="hover:text-white transition-colors">Тренинги</Link></li>
-          </ul>
+
+        {/* Bottom */}
+        <div
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 py-5 text-xs"
+          style={{ borderTop: '1px solid var(--border)', color: 'var(--muted)' }}
+        >
+          <span>© 2025 Знания. Все права защищены.</span>
+          <div className="flex gap-4">
+            <a href="#" className="transition-opacity hover:opacity-50">Политика конфиденциальности</a>
+            <a href="#" className="transition-opacity hover:opacity-50">Оферта</a>
+          </div>
         </div>
-        <div>
-          <h4 className="text-white font-semibold mb-4">Компания</h4>
-          <ul className="space-y-2 text-sm">
-            <li><a href="#" className="hover:text-white transition-colors">О нас</a></li>
-            <li><a href="#" className="hover:text-white transition-colors">Блог</a></li>
-            <li><a href="#" className="hover:text-white transition-colors">Контакты</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="text-white font-semibold mb-4">Поддержка</h4>
-          <ul className="space-y-2 text-sm">
-            <li><a href="#" className="hover:text-white transition-colors">Доставка и оплата</a></li>
-            <li><a href="#" className="hover:text-white transition-colors">Возврат</a></li>
-            <li><a href="#" className="hover:text-white transition-colors">FAQ</a></li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-slate-800 py-4 text-center text-xs">
-        © 2025 Знания. Все права защищены.
       </div>
     </footer>
   )
