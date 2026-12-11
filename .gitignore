@@ -12,6 +12,8 @@ dist
 dist-ssr
 *.local
 .wrangler
+.cloudflare/output
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*
