@@ -33,7 +33,7 @@ export default function Home() {
             className="font-display font-black leading-[0.92] tracking-tight"
             style={{ fontSize: 'clamp(3.2rem, 10vw, 6.5rem)', color: 'var(--text)' }}
           >
-            Знания,<br />которые<br />меняют<br />жизнь
+            Знания,<br />которые<br />меняют<br />людей
           </h1>
 
           {/* Right column */}
