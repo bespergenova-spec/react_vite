@@ -1,16 +1,11 @@
 import { Link } from 'react-router-dom'
 import { products } from '../data/products'
 import ProductCard from '../components/ProductCard'
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import Typography from '@mui/material/Typography'
-import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
-import Divider from '@mui/material/Divider'
-import Chip from '@mui/material/Chip'
-import TextField from '@mui/material/TextField'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
 
 const featured = products.filter(p => p.badge).slice(0, 4)
 const newest = [...products].reverse().slice(0, 4)
@@ -21,149 +16,129 @@ const categories = [
   { id: 'training', label: 'Тренинги', count: '120+', note: 'Живые программы' },
 ]
 
+const stats = [
+  { n: '2 400+', l: 'Книг' },
+  { n: '380+', l: 'Курсов' },
+  { n: '95K+', l: 'Клиентов' },
+]
+
 export default function Home() {
   return (
-    <Box component="main">
-
+    <main>
       {/* Hero */}
-      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 4, sm: 6 }, pb: { xs: 6, sm: 8 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4, pb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
-          <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: '0.2em', color: 'text.secondary' }}>
-            Книги · Курсы · Тренинги
-          </Typography>
-          <Chip label="Скидки до 40%" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
-        </Box>
+      <section className="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
+        <div className="mb-8 flex items-center gap-4 border-b pb-5">
+          <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Книги · Курсы · Тренинги</span>
+          <Badge>Скидки до 40%</Badge>
+        </div>
 
-        <Grid container spacing={{ xs: 4, md: 8 }} sx={{ alignItems: 'flex-end' }}>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Typography
-              variant="h1"
-              sx={{ fontWeight: 900, lineHeight: 0.95, letterSpacing: '-0.02em', fontSize: 'clamp(3rem, 10vw, 6.5rem)' }}
-            >
-              Знания,<br />которые<br />меняют<br />людей
-            </Typography>
-          </Grid>
+        <div className="grid items-end gap-8 md:grid-cols-2 md:gap-16">
+          <h1 className="text-[clamp(3rem,10vw,6.5rem)] font-black leading-[0.95] tracking-tight">
+            Знания,<br />которые<br />меняют<br />людей
+          </h1>
 
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Stack spacing={3}>
-              <Typography variant="body1" sx={{ color: 'text.secondary', lineHeight: 1.75, fontSize: { sm: '1.1rem' } }}>
-                Всё для профессионального роста — от бестселлеров до интенсивных живых тренингов.
-              </Typography>
-              <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
-                <Button variant="contained" component={Link} to="/catalog" disableElevation size="large">
-                  Смотреть каталог →
-                </Button>
-                <Button variant="outlined" component={Link} to="/catalog?cat=course" size="large">
-                  Курсы со скидкой
-                </Button>
-              </Stack>
-              <Divider />
-              <Stack direction="row" spacing={{ xs: 3, sm: 5 }}>
-                {[{ n: '2 400+', l: 'Книг' }, { n: '380+', l: 'Курсов' }, { n: '95K+', l: 'Клиентов' }].map(s => (
-                  <Box key={s.l}>
-                    <Typography variant="h5" sx={{ fontWeight: 700 }}>{s.n}</Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>{s.l}</Typography>
-                  </Box>
-                ))}
-              </Stack>
-            </Stack>
-          </Grid>
-        </Grid>
-      </Container>
+          <div className="flex flex-col gap-6">
+            <p className="leading-relaxed text-muted-foreground sm:text-lg">
+              Всё для профессионального роста — от бестселлеров до интенсивных живых тренингов.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link to="/catalog">Смотреть каталог →</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/catalog?cat=course">Курсы со скидкой</Link>
+              </Button>
+            </div>
+            <Separator />
+            <div className="flex gap-6 sm:gap-10">
+              {stats.map(s => (
+                <div key={s.l}>
+                  <p className="text-2xl font-bold">{s.n}</p>
+                  <p className="text-xs text-muted-foreground">{s.l}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Categories */}
-      <Divider />
-      <Container maxWidth="xl" disableGutters>
-        <Grid container>
-          {categories.map((cat, i) => (
-            <Grid size={{ xs: 12, sm: 4 }} key={cat.id}>
-              <Box
-                component={Link}
-                to={`/catalog?cat=${cat.id}`}
-                sx={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  px: 3, py: { xs: 3, sm: 5 }, textDecoration: 'none', color: 'text.primary',
-                  borderRight: i < 2 ? { sm: 1 } : 0, borderBottom: i < 2 ? { xs: 1, sm: 0 } : 0,
-                  borderColor: 'divider', transition: 'background 0.15s',
-                  '&:hover': { bgcolor: 'action.hover' },
-                }}
-              >
-                <Box>
-                  <Typography variant="h5" sx={{ fontWeight: 700 }}>{cat.label}</Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>{cat.note}</Typography>
-                </Box>
-                <Typography variant="body2" sx={{ color: 'text.secondary', flexShrink: 0, ml: 2 }}>
-                  {cat.count} →
-                </Typography>
-              </Box>
-            </Grid>
-          ))}
-        </Grid>
-      </Container>
-      <Divider />
+      <Separator />
+      <section className="mx-auto grid max-w-7xl sm:grid-cols-3">
+        {categories.map((cat, i) => (
+          <Link
+            key={cat.id}
+            to={`/catalog?cat=${cat.id}`}
+            className={`flex items-center justify-between px-6 py-6 transition-colors hover:bg-accent sm:py-10 ${
+              i < 2 ? 'border-b sm:border-b-0 sm:border-r' : ''
+            }`}
+          >
+            <div>
+              <p className="text-xl font-bold">{cat.label}</p>
+              <p className="text-xs text-muted-foreground">{cat.note}</p>
+            </div>
+            <span className="ml-4 shrink-0 text-sm text-muted-foreground">{cat.count} →</span>
+          </Link>
+        ))}
+      </section>
+      <Separator />
 
       {/* Featured */}
-      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 5, sm: 7 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 3 }}>
-          <Typography variant="h4" sx={{ fontWeight: 700 }}>Хиты продаж</Typography>
-          <Button component={Link} to="/catalog" color="inherit" size="small" sx={{ color: 'text.secondary' }}>Все →</Button>
-        </Box>
-        <Grid container spacing={2}>
-          {featured.map(p => (
-            <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={p.id}><ProductCard product={p} /></Grid>
-          ))}
-        </Grid>
-      </Container>
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-6 flex items-baseline justify-between">
+          <h2 className="text-3xl font-bold">Хиты продаж</h2>
+          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+            <Link to="/catalog">Все →</Link>
+          </Button>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {featured.map(p => <ProductCard key={p.id} product={p} />)}
+        </div>
+      </section>
 
       {/* Promo */}
-      <Box sx={{ bgcolor: 'background.paper', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-        <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 5 } }}>
-          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 3 }}>
-            <Box>
-              <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 700 }}>Акция месяца</Typography>
-              <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.5 }}>−30% на все курсы</Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>До конца декабря 2024</Typography>
-            </Box>
-            <Button variant="contained" component={Link} to="/catalog?cat=course" size="large" disableElevation sx={{ flexShrink: 0 }}>
-              Смотреть курсы →
-            </Button>
-          </Box>
-        </Container>
-      </Box>
+      <section className="border-y bg-card">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Акция месяца</p>
+            <p className="mt-1 text-3xl font-bold">−30% на все курсы</p>
+            <p className="text-sm text-muted-foreground">До конца декабря 2024</p>
+          </div>
+          <Button asChild size="lg" className="shrink-0">
+            <Link to="/catalog?cat=course">Смотреть курсы →</Link>
+          </Button>
+        </div>
+      </section>
 
       {/* New arrivals */}
-      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 5, sm: 7 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 3 }}>
-          <Typography variant="h4" sx={{ fontWeight: 700 }}>Новинки</Typography>
-          <Button component={Link} to="/catalog" color="inherit" size="small" sx={{ color: 'text.secondary' }}>Все →</Button>
-        </Box>
-        <Grid container spacing={2}>
-          {newest.map(p => (
-            <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={p.id}><ProductCard product={p} /></Grid>
-          ))}
-        </Grid>
-      </Container>
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-6 flex items-baseline justify-between">
+          <h2 className="text-3xl font-bold">Новинки</h2>
+          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+            <Link to="/catalog">Все →</Link>
+          </Button>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {newest.map(p => <ProductCard key={p.id} product={p} />)}
+        </div>
+      </section>
 
       {/* Newsletter */}
-      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 6, sm: 10 } }}>
-        <Paper variant="outlined" sx={{ p: { xs: 3, sm: 5 }, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, gap: 3 }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>Скидка 10% на первый заказ</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>Подпишитесь на рассылку и получите промокод</Typography>
-          </Box>
-          <Stack
-            component="form"
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1}
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
-            onSubmit={(e: React.FormEvent) => e.preventDefault()}
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:pb-20">
+        <Card className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-10">
+          <div className="flex-1">
+            <p className="text-lg font-bold">Скидка 10% на первый заказ</p>
+            <p className="text-sm text-muted-foreground">Подпишитесь на рассылку и получите промокод</p>
+          </div>
+          <form
+            className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row"
+            onSubmit={e => e.preventDefault()}
           >
-            <TextField placeholder="Ваш email" type="email" size="small" sx={{ width: { xs: '100%', sm: 220 } }} />
-            <Button variant="contained" type="submit" disableElevation>Подписаться</Button>
-          </Stack>
-        </Paper>
-      </Container>
-
-    </Box>
+            <Input type="email" placeholder="Ваш email" className="sm:w-56" />
+            <Button type="submit">Подписаться</Button>
+          </form>
+        </Card>
+      </section>
+    </main>
   )
 }

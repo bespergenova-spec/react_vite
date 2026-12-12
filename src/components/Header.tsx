@@ -1,17 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import AppBar from '@mui/material/AppBar'
-import Toolbar from '@mui/material/Toolbar'
-import IconButton from '@mui/material/IconButton'
-import Badge from '@mui/material/Badge'
-import InputBase from '@mui/material/InputBase'
-import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Typography from '@mui/material/Typography'
-import SearchIcon from '@mui/icons-material/Search'
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined'
-import LightModeIcon from '@mui/icons-material/LightMode'
-import DarkModeIcon from '@mui/icons-material/DarkMode'
+import { Moon, Search, ShoppingBag, Sun } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useCart } from '../store/cartContext'
 import { useTheme } from '../store/themeContext'
 
@@ -37,79 +28,50 @@ export default function Header() {
   }
 
   return (
-    <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-      <Toolbar
-        sx={{
-          maxWidth: 1280,
-          mx: 'auto',
-          width: '100%',
-          px: { xs: 2, sm: 3 },
-          gap: 1,
-          minHeight: { xs: 56, sm: 64 },
-        }}
-        disableGutters
-      >
-        <Typography
-          component={Link}
-          to="/"
-          variant="h6"
-          sx={{ fontWeight: 800, textDecoration: 'none', color: 'text.primary', mr: 2, flexShrink: 0, letterSpacing: '-0.01em' }}
-        >
+    <header className="sticky top-0 z-40 border-b bg-card">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:h-16 sm:px-6">
+        <Link to="/" className="mr-4 shrink-0 text-xl font-extrabold tracking-tight">
           Знания
-        </Typography>
+        </Link>
 
-        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
+        <nav className="hidden gap-1 md:flex">
           {navLinks.map(l => (
-            <Button
-              key={l.to}
-              component={Link}
-              to={l.to}
-              color="inherit"
-              size="small"
-              sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-            >
-              {l.label}
+            <Button key={l.to} asChild variant="ghost" size="sm" className="text-muted-foreground">
+              <Link to={l.to}>{l.label}</Link>
             </Button>
           ))}
-        </Box>
+        </nav>
 
-        <Box
-          component="form"
-          onSubmit={handleSearch}
-          sx={{
-            ml: 'auto',
-            display: { xs: 'none', sm: 'flex' },
-            alignItems: 'center',
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 1,
-            px: 1.5,
-            py: 0.25,
-            bgcolor: 'background.paper',
-          }}
-        >
-          <InputBase
+        <form onSubmit={handleSearch} className="relative ml-auto hidden sm:block">
+          <Input
             placeholder="Поиск..."
             value={query}
             onChange={e => setQuery(e.target.value)}
-            sx={{ fontSize: 14, width: 200 }}
+            className="h-9 w-56 pr-9"
           />
-          <IconButton type="submit" size="small" edge="end">
-            <SearchIcon fontSize="small" />
-          </IconButton>
-        </Box>
+          <button
+            type="submit"
+            aria-label="Искать"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <Search className="size-4" />
+          </button>
+        </form>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', ml: { xs: 'auto', sm: 0 } }}>
-          <IconButton onClick={toggle} color="inherit" size="small" aria-label="Переключить тему">
-            {theme === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
-          </IconButton>
-          <IconButton onClick={toggleCart} color="inherit" size="small" aria-label="Корзина">
-            <Badge badgeContent={count > 0 ? count : undefined} color="primary" max={9}>
-              <ShoppingBagOutlinedIcon fontSize="small" />
-            </Badge>
-          </IconButton>
-        </Box>
-      </Toolbar>
-    </AppBar>
+        <div className="ml-auto flex items-center sm:ml-0">
+          <Button variant="ghost" size="icon" onClick={toggle} aria-label="Переключить тему">
+            {theme === 'dark' ? <Sun /> : <Moon />}
+          </Button>
+          <Button variant="ghost" size="icon" onClick={toggleCart} aria-label="Корзина" className="relative">
+            <ShoppingBag />
+            {count > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                {count > 9 ? '9+' : count}
+              </span>
+            )}
+          </Button>
+        </div>
+      </div>
+    </header>
   )
 }

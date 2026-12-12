@@ -1,5 +1,4 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import Box from '@mui/material/Box'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CartDrawer from './components/CartDrawer'
@@ -15,19 +14,19 @@ export default function App() {
     <BrowserRouter>
       <ThemeProvider>
         <CartProvider>
-          <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+          <div className="flex min-h-screen flex-col">
             <Header />
             <CartDrawer />
-            <Box sx={{ flex: 1 }}>
+            <div className="flex-1">
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/catalog" element={<Catalog />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
               </Routes>
-            </Box>
+            </div>
             <Footer />
-          </Box>
+          </div>
         </CartProvider>
       </ThemeProvider>
     </BrowserRouter>

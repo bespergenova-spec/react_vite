@@ -1,14 +1,8 @@
 import { Link } from 'react-router-dom'
-import Card from '@mui/material/Card'
-import CardMedia from '@mui/material/CardMedia'
-import CardContent from '@mui/material/CardContent'
-import CardActions from '@mui/material/CardActions'
-import Typography from '@mui/material/Typography'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
-import Box from '@mui/material/Box'
-import Rating from '@mui/material/Rating'
-import MuiLink from '@mui/material/Link'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
+import Rating from './Rating'
 import type { Product } from '../types'
 import { useCart } from '../store/cartContext'
 
@@ -22,97 +16,54 @@ export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart()
 
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: { xs: 'row', sm: 'column' },
-        transition: 'box-shadow 0.2s',
-        '&:hover': { boxShadow: 2 },
-      }}
-    >
-      <Box sx={{ flexShrink: 0, width: { xs: 108, sm: '100%' }, overflow: 'hidden' }}>
-        <CardMedia
-          component="img"
-          image={product.image}
+    <Card className="flex h-full flex-row gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md sm:flex-col">
+      <Link to={`/product/${product.id}`} className="block w-28 shrink-0 overflow-hidden sm:w-full">
+        <img
+          src={product.image}
           alt={product.title}
-          sx={{
-            height: { xs: 108, sm: 200 },
-            width: { xs: 108, sm: '100%' },
-            objectFit: 'cover',
-            transition: 'transform 0.4s ease',
-            '&:hover': { transform: 'scale(1.04)' },
-            cursor: 'pointer',
-          }}
-          onClick={() => { window.location.href = `/product/${product.id}` }}
+          className="h-28 w-28 object-cover transition-transform duration-500 hover:scale-105 sm:h-52 sm:w-full"
         />
-      </Box>
+      </Link>
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-        <CardContent sx={{ pb: 0, flex: 1, px: { xs: 1.5, sm: 2 }, pt: { xs: 1.5, sm: 2 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-            <Typography
-              variant="caption"
-              sx={{ color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 10 }}
-            >
+      <div className="flex min-w-0 flex-1 flex-col">
+        <CardContent className="flex-1 p-3 sm:p-4">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
               {categoryLabel[product.category]}
-            </Typography>
-            {product.badge && (
-              <Chip label={product.badge} size="small" color="primary" sx={{ height: 18, fontSize: 9, fontWeight: 700, borderRadius: 1 }} />
-            )}
-          </Box>
+            </span>
+            {product.badge && <Badge className="px-1.5 py-0 text-[9px]">{product.badge}</Badge>}
+          </div>
 
-          <MuiLink component={Link} to={`/product/${product.id}`} underline="none" color="text.primary">
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: 700,
-                lineHeight: 1.3,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-                '&:hover': { opacity: 0.7 },
-                transition: 'opacity 0.15s',
-              }}
-            >
-              {product.title}
-            </Typography>
-          </MuiLink>
-
-          <Typography
-            variant="caption"
-            sx={{ color: 'text.secondary', mt: 0.5, display: 'block', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}
+          <Link
+            to={`/product/${product.id}`}
+            className="line-clamp-2 text-sm font-bold leading-snug transition-opacity hover:opacity-70"
           >
-            {product.author}
-          </Typography>
+            {product.title}
+          </Link>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
-            <Typography variant="caption" sx={{ fontWeight: 600 }}>{product.rating}</Typography>
-            <Rating value={product.rating} precision={0.1} readOnly size="small" sx={{ fontSize: 12 }} />
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              ({product.reviewCount.toLocaleString('ru-RU')})
-            </Typography>
-          </Box>
+          <p className="mt-1 truncate text-xs text-muted-foreground">{product.author}</p>
+
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className="text-xs font-semibold">{product.rating}</span>
+            <Rating value={product.rating} />
+            <span className="text-xs text-muted-foreground">({product.reviewCount.toLocaleString('ru-RU')})</span>
+          </div>
         </CardContent>
 
-        <CardActions sx={{ pt: 1, px: { xs: 1.5, sm: 2 }, pb: { xs: 1.5, sm: 2 }, justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5 }}>
-          <Box>
-            <Typography component="span" variant="body2" sx={{ fontWeight: 700 }}>
-              {product.price.toLocaleString('ru-RU')} ₽
-            </Typography>
+        <CardFooter className="flex flex-wrap items-center justify-between gap-2 p-3 pt-0 sm:p-4 sm:pt-0">
+          <div>
+            <span className="text-sm font-bold">{product.price.toLocaleString('ru-RU')} ₽</span>
             {product.oldPrice && (
-              <Typography component="span" variant="caption" sx={{ color: 'text.secondary', textDecoration: 'line-through', ml: 1 }}>
+              <span className="ml-2 text-xs text-muted-foreground line-through">
                 {product.oldPrice.toLocaleString('ru-RU')} ₽
-              </Typography>
+              </span>
             )}
-          </Box>
-          <Button size="small" variant="contained" onClick={() => add(product)} disableElevation sx={{ fontSize: 11, px: 1.5, py: 0.5, minWidth: 0, flexShrink: 0 }}>
+          </div>
+          <Button size="sm" className="h-8 px-3 text-xs" onClick={() => add(product)}>
             + В корзину
           </Button>
-        </CardActions>
-      </Box>
+        </CardFooter>
+      </div>
     </Card>
   )
 }

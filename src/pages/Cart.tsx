@@ -1,147 +1,132 @@
 import { Link } from 'react-router-dom'
 import { useCart } from '../store/cartContext'
-import Container from '@mui/material/Container'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
-import Divider from '@mui/material/Divider'
-import Paper from '@mui/material/Paper'
-import IconButton from '@mui/material/IconButton'
-import Stack from '@mui/material/Stack'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 
 export default function Cart() {
   const { items, remove, setQty, total, count, clear } = useCart()
 
   if (items.length === 0) return (
-    <Container maxWidth="sm" sx={{ py: 15, textAlign: 'center' }}>
-      <Typography variant="h2" sx={{ fontWeight: 700, opacity: 0.1 }}>Пусто</Typography>
-      <Typography variant="h6" sx={{ fontWeight: 500, mt: 2 }}>Корзина пуста</Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>Добавьте товары из каталога</Typography>
-      <Button variant="contained" component={Link} to="/catalog" sx={{ mt: 4 }} disableElevation size="large">
-        Перейти в каталог →
+    <main className="mx-auto max-w-xl px-4 py-24 text-center">
+      <p className="text-6xl font-bold opacity-10">Пусто</p>
+      <p className="mt-4 text-lg font-medium">Корзина пуста</p>
+      <p className="text-sm text-muted-foreground">Добавьте товары из каталога</p>
+      <Button asChild size="lg" className="mt-8">
+        <Link to="/catalog">Перейти в каталог →</Link>
       </Button>
-    </Container>
+    </main>
   )
 
   return (
-    <Container maxWidth="lg" component="main" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 6 } }}>
-      <Box sx={{ mb: 4, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography variant="h3" sx={{ fontWeight: 700 }}>Корзина</Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mb-8 border-b pb-4">
+        <h1 className="text-4xl font-bold">Корзина</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {count} {count === 1 ? 'товар' : count < 5 ? 'товара' : 'товаров'}
-        </Typography>
-      </Box>
+        </p>
+      </div>
 
-      <Grid container spacing={{ xs: 3, lg: 5 }}>
-        <Grid size={{ xs: 12, lg: 8 }}>
-          <Paper variant="outlined" sx={{ overflow: 'hidden', borderRadius: 2 }}>
+      <div className="grid gap-6 lg:grid-cols-3 lg:gap-10">
+        <div className="lg:col-span-2">
+          <Card className="gap-0 overflow-hidden py-0">
             {items.map(({ product, quantity }, i) => (
-              <Box key={product.id}>
-                <Box sx={{ display: 'flex', gap: 2, p: 2 }}>
-                  <Box component={Link} to={`/product/${product.id}`} sx={{ flexShrink: 0, textDecoration: 'none' }}>
-                    <Box
-                      component="img"
+              <div key={product.id}>
+                <div className="flex gap-4 p-4">
+                  <Link to={`/product/${product.id}`} className="shrink-0">
+                    <img
                       src={product.image}
                       alt={product.title}
-                      sx={{ width: 80, height: 80, objectFit: 'cover', display: 'block', border: 1, borderColor: 'divider', borderRadius: 1 }}
+                      className="size-20 rounded-md border object-cover"
                     />
-                  </Box>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography
-                      component={Link}
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <Link
                       to={`/product/${product.id}`}
-                      variant="body2"
-                      sx={{
-                        fontWeight: 600,
-                        textDecoration: 'none',
-                        color: 'text.primary',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                        '&:hover': { opacity: 0.7 },
-                      }}
+                      className="line-clamp-2 text-sm font-semibold hover:opacity-70"
                     >
                       {product.title}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>{product.author}</Typography>
-                    <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center' }}>
-                      <Box sx={{ display: 'flex', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
-                        <IconButton
-                          size="small"
-                          onClick={() => quantity === 1 ? remove(product.id) : setQty(product.id, quantity - 1)}
-                          sx={{ borderRadius: 0, width: 32, height: 32 }}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">{product.author}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <div className="flex items-center overflow-hidden rounded-md border">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 rounded-none"
+                          onClick={() => (quantity === 1 ? remove(product.id) : setQty(product.id, quantity - 1))}
+                          aria-label="Уменьшить"
                         >
-                          <Box component="span">−</Box>
-                        </IconButton>
-                        <Box sx={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', borderLeft: 1, borderRight: 1, borderColor: 'divider' }}>
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>{quantity}</Typography>
-                        </Box>
-                        <IconButton
-                          size="small"
+                          −
+                        </Button>
+                        <span className="flex size-8 items-center justify-center border-x text-sm font-medium">
+                          {quantity}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 rounded-none"
                           onClick={() => setQty(product.id, quantity + 1)}
-                          sx={{ borderRadius: 0, width: 32, height: 32 }}
+                          aria-label="Увеличить"
                         >
-                          <Box component="span">+</Box>
-                        </IconButton>
-                      </Box>
-                      <Button size="small" onClick={() => remove(product.id)} color="inherit" sx={{ color: 'text.secondary', fontSize: 12 }}>
+                          +
+                        </Button>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs text-muted-foreground"
+                        onClick={() => remove(product.id)}
+                      >
                         Удалить
                       </Button>
-                    </Stack>
-                  </Box>
-                  <Box sx={{ flexShrink: 0, textAlign: 'right' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {(product.price * quantity).toLocaleString('ru-RU')} ₽
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      {product.price.toLocaleString('ru-RU')} ₽ / шт
-                    </Typography>
-                  </Box>
-                </Box>
-                {i < items.length - 1 && <Divider />}
-              </Box>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold">{(product.price * quantity).toLocaleString('ru-RU')} ₽</p>
+                    <p className="text-xs text-muted-foreground">{product.price.toLocaleString('ru-RU')} ₽ / шт</p>
+                  </div>
+                </div>
+                {i < items.length - 1 && <Separator />}
+              </div>
             ))}
-          </Paper>
-          <Button onClick={clear} color="inherit" size="small" sx={{ mt: 2, color: 'text.secondary', fontSize: 12 }}>
+          </Card>
+          <Button variant="ghost" size="sm" className="mt-4 text-xs text-muted-foreground" onClick={clear}>
             Очистить корзину
           </Button>
-        </Grid>
+        </div>
 
-        <Grid size={{ xs: 12, lg: 4 }}>
-          <Paper variant="outlined" sx={{ p: 3, position: 'sticky', top: 80, borderRadius: 2 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Итого</Typography>
-            <Stack spacing={1.5} sx={{ mb: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>Товаров</Typography>
-                <Typography variant="body2">{count} шт.</Typography>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>Доставка</Typography>
-                <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 600 }}>Бесплатно</Typography>
-              </Box>
-            </Stack>
-            <Divider sx={{ mb: 3 }} />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 3 }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>К оплате</Typography>
-              <Typography variant="h5" sx={{ fontWeight: 700 }}>{total.toLocaleString('ru-RU')} ₽</Typography>
-            </Box>
-            <Button variant="contained" fullWidth size="large" disableElevation sx={{ mb: 1.5 }}>
-              Оформить заказ →
+        <div>
+          <Card className="sticky top-24 p-6">
+            <h2 className="mb-4 text-lg font-bold">Итого</h2>
+            <div className="mb-6 flex flex-col gap-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Товаров</span>
+                <span>{count} шт.</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Доставка</span>
+                <span className="font-semibold text-primary">Бесплатно</span>
+              </div>
+            </div>
+            <Separator className="mb-6" />
+            <div className="mb-6 flex items-baseline justify-between">
+              <span className="text-sm text-muted-foreground">К оплате</span>
+              <span className="text-2xl font-bold">{total.toLocaleString('ru-RU')} ₽</span>
+            </div>
+            <Button size="lg" className="mb-3 w-full">Оформить заказ →</Button>
+            <Button asChild variant="ghost" size="sm" className="w-full text-muted-foreground">
+              <Link to="/catalog">← Продолжить покупки</Link>
             </Button>
-            <Button fullWidth component={Link} to="/catalog" color="inherit" size="small" sx={{ color: 'text.secondary' }}>
-              ← Продолжить покупки
-            </Button>
-            <Divider sx={{ mt: 3, mb: 2 }} />
-            <Stack spacing={1}>
+            <Separator className="my-5" />
+            <ul className="flex flex-col gap-2 text-xs text-muted-foreground">
               {['🔒 Безопасная оплата', '📦 Быстрая доставка', '↩️ Возврат 14 дней'].map(t => (
-                <Typography key={t} variant="caption" sx={{ color: 'text.secondary' }}>{t}</Typography>
+                <li key={t}>{t}</li>
               ))}
-            </Stack>
-          </Paper>
-        </Grid>
-      </Grid>
-    </Container>
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </main>
   )
 }

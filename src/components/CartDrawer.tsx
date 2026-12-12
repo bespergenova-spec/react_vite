@@ -1,12 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import Drawer from '@mui/material/Drawer'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import IconButton from '@mui/material/IconButton'
-import Button from '@mui/material/Button'
-import Divider from '@mui/material/Divider'
-import CloseIcon from '@mui/icons-material/Close'
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined'
+import { ShoppingBag } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useCart } from '../store/cartContext'
 
 export default function CartDrawer() {
@@ -19,102 +16,90 @@ export default function CartDrawer() {
   }
 
   return (
-    <Drawer
-      anchor="right"
-      open={isOpen}
-      onClose={toggleCart}
-      slotProps={{ paper: { sx: { width: { xs: '100%', sm: 400 } } } }}
-    >
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider' }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+    <Sheet open={isOpen} onOpenChange={open => { if (open !== isOpen) toggleCart() }}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+        <SheetHeader className="border-b px-5 py-4 text-left">
+          <SheetTitle>
             Корзина
-            {count > 0 && (
-              <Typography component="span" sx={{ color: 'text.secondary' }}>
-                {` · ${count}`}
-              </Typography>
-            )}
-          </Typography>
-          <IconButton onClick={toggleCart} size="small" edge="end">
-            <CloseIcon fontSize="small" />
-          </IconButton>
-        </Box>
+            {count > 0 && <span className="font-normal text-muted-foreground">{` · ${count}`}</span>}
+          </SheetTitle>
+          <SheetDescription className="sr-only">Товары в корзине</SheetDescription>
+        </SheetHeader>
 
         {items.length === 0 ? (
-          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, color: 'text.secondary' }}>
-            <ShoppingBagOutlinedIcon sx={{ fontSize: 56, opacity: 0.25 }} />
-            <Typography variant="body2">Корзина пуста</Typography>
-            <Button onClick={toggleCart} color="primary" size="small">Перейти в каталог</Button>
-          </Box>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
+            <ShoppingBag className="size-14 opacity-25" />
+            <p className="text-sm">Корзина пуста</p>
+            <Button variant="link" size="sm" onClick={toggleCart}>Перейти в каталог</Button>
+          </div>
         ) : (
           <>
-            <Box
-              component="ul"
-              sx={{ flex: 1, overflowY: 'auto', m: 0, p: 0, listStyle: 'none', px: 2.5, py: 2, display: 'flex', flexDirection: 'column', gap: 2.5 }}
-            >
-              {items.map(({ product, quantity }) => (
-                <Box component="li" key={product.id} sx={{ display: 'flex', gap: 2 }}>
-                  <Box
-                    component="img"
-                    src={product.image}
-                    alt={product.title}
-                    sx={{ width: 64, height: 64, objectFit: 'cover', flexShrink: 0, border: 1, borderColor: 'divider', borderRadius: 1 }}
-                  />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: 1.3 }}
-                    >
-                      {product.title}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>{product.author}</Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
-                      <IconButton
-                        size="small"
-                        onClick={() => quantity === 1 ? remove(product.id) : setQty(product.id, quantity - 1)}
-                        sx={{ width: 26, height: 26, border: 1, borderColor: 'divider', borderRadius: 1 }}
-                      >
-                        <Box component="span" sx={{ fontSize: 16, lineHeight: 1 }}>−</Box>
-                      </IconButton>
-                      <Typography variant="body2" sx={{ fontWeight: 500, width: 24, textAlign: 'center' }}>
-                        {quantity}
-                      </Typography>
-                      <IconButton
-                        size="small"
-                        onClick={() => setQty(product.id, quantity + 1)}
-                        sx={{ width: 26, height: 26, border: 1, borderColor: 'divider', borderRadius: 1 }}
-                      >
-                        <Box component="span" sx={{ fontSize: 16, lineHeight: 1 }}>+</Box>
-                      </IconButton>
-                      <Button size="small" onClick={() => remove(product.id)} color="inherit" sx={{ fontSize: 11, color: 'text.secondary', ml: 0.5, minWidth: 0 }}>
-                        удалить
-                      </Button>
-                    </Box>
-                  </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700, flexShrink: 0 }}>
-                    {(product.price * quantity).toLocaleString('ru-RU')} ₽
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
+            <ScrollArea className="min-h-0 flex-1">
+              <ul className="flex flex-col gap-5 px-5 py-4">
+                {items.map(({ product, quantity }) => (
+                  <li key={product.id} className="flex gap-3">
+                    <img
+                      src={product.image}
+                      alt={product.title}
+                      className="size-16 shrink-0 rounded-md border object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-medium leading-snug">{product.title}</p>
+                      <p className="text-xs text-muted-foreground">{product.author}</p>
+                      <div className="mt-2 flex items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="size-7"
+                          onClick={() => (quantity === 1 ? remove(product.id) : setQty(product.id, quantity - 1))}
+                          aria-label="Уменьшить"
+                        >
+                          −
+                        </Button>
+                        <span className="w-6 text-center text-sm font-medium">{quantity}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="size-7"
+                          onClick={() => setQty(product.id, quantity + 1)}
+                          aria-label="Увеличить"
+                        >
+                          +
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-muted-foreground"
+                          onClick={() => remove(product.id)}
+                        >
+                          удалить
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="shrink-0 text-sm font-bold">
+                      {(product.price * quantity).toLocaleString('ru-RU')} ₽
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
 
-            <Divider />
-            <Box sx={{ px: 2.5, py: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>Итого</Typography>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>{total.toLocaleString('ru-RU')} ₽</Typography>
-              </Box>
-              <Button variant="contained" fullWidth onClick={handleCheckout} disableElevation size="large">
+            <Separator />
+            <div className="flex flex-col gap-3 px-5 py-5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm text-muted-foreground">Итого</span>
+                <span className="text-xl font-bold">{total.toLocaleString('ru-RU')} ₽</span>
+              </div>
+              <Button size="lg" className="w-full" onClick={handleCheckout}>
                 Оформить заказ →
               </Button>
-              <Button fullWidth onClick={clear} color="inherit" size="small" sx={{ color: 'text.secondary', fontSize: 12 }}>
+              <Button variant="ghost" size="sm" className="w-full text-xs text-muted-foreground" onClick={clear}>
                 Очистить корзину
               </Button>
-            </Box>
+            </div>
           </>
         )}
-      </Box>
-    </Drawer>
+      </SheetContent>
+    </Sheet>
   )
 }

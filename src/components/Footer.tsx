@@ -1,10 +1,5 @@
 import { Link } from 'react-router-dom'
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import Typography from '@mui/material/Typography'
-import Grid from '@mui/material/Grid'
-import MuiLink from '@mui/material/Link'
-import Divider from '@mui/material/Divider'
+import { Separator } from '@/components/ui/separator'
 
 const sections = [
   {
@@ -35,46 +30,39 @@ const sections = [
 
 export default function Footer() {
   return (
-    <Box component="footer" sx={{ bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider', mt: 'auto' }}>
-      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 } }}>
-        <Grid container spacing={4} sx={{ py: { xs: 5, sm: 6 } }}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>Знания</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 280, lineHeight: 1.7 }}>
+    <footer className="mt-auto border-t bg-card">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="grid grid-cols-2 gap-8 py-10 sm:py-12 md:grid-cols-4">
+          <div className="col-span-2 md:col-span-1">
+            <p className="mb-2 text-xl font-extrabold">Знания</p>
+            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
               Книги, курсы и тренинги для тех, кто хочет расти — профессионально и лично.
-            </Typography>
-          </Grid>
+            </p>
+          </div>
           {sections.map(s => (
-            <Grid size={{ xs: 6, sm: 4, md: 3 }} key={s.title}>
-              <Typography
-                variant="overline"
-                sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1 }}
-              >
-                {s.title}
-              </Typography>
-              <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <div key={s.title}>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{s.title}</p>
+              <ul className="flex flex-col gap-2">
                 {s.links.map(l => (
                   <li key={l.label}>
-                    <MuiLink component={Link} to={l.to} color="text.primary" underline="hover" variant="body2">
+                    <Link to={l.to} className="text-sm hover:underline">
                       {l.label}
-                    </MuiLink>
+                    </Link>
                   </li>
                 ))}
-              </Box>
-            </Grid>
+              </ul>
+            </div>
           ))}
-        </Grid>
-        <Divider />
-        <Box sx={{ py: 2.5, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 1 }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            © 2025 Знания. Все права защищены.
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            <MuiLink href="#" variant="caption" color="text.secondary" underline="hover">Политика конфиденциальности</MuiLink>
-            <MuiLink href="#" variant="caption" color="text.secondary" underline="hover">Оферта</MuiLink>
-          </Box>
-        </Box>
-      </Container>
-    </Box>
+        </div>
+        <Separator />
+        <div className="flex flex-wrap justify-between gap-2 py-5 text-xs text-muted-foreground">
+          <span>© 2025 Знания. Все права защищены.</span>
+          <div className="flex gap-4">
+            <a href="#" className="hover:underline">Политика конфиденциальности</a>
+            <a href="#" className="hover:underline">Оферта</a>
+          </div>
+        </div>
+      </div>
+    </footer>
   )
 }
