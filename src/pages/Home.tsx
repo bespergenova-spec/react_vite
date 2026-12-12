@@ -1,6 +1,16 @@
 import { Link } from 'react-router-dom'
 import { products } from '../data/products'
 import ProductCard from '../components/ProductCard'
+import Box from '@mui/material/Box'
+import Container from '@mui/material/Container'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import Grid from '@mui/material/Grid'
+import Divider from '@mui/material/Divider'
+import Chip from '@mui/material/Chip'
+import TextField from '@mui/material/TextField'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
 
 const featured = products.filter(p => p.badge).slice(0, 4)
 const newest = [...products].reverse().slice(0, 4)
@@ -13,217 +23,223 @@ const categories = [
 
 export default function Home() {
   return (
-    <main>
+    <Box component="main">
 
-      {/* ── Hero ────────────────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12 sm:pb-16">
-        {/* Eyebrow */}
-        <div className="flex items-center gap-3 mb-8 pb-4" style={{ borderBottom: '1px solid var(--border)' }}>
-          <span className="text-[11px] uppercase tracking-[0.2em] font-medium" style={{ color: 'var(--muted)' }}>
+      {/* Hero */}
+      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 4, sm: 6 }, pb: { xs: 6, sm: 8 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4, pb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+          <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: '0.2em', color: 'text.secondary' }}>
             Книги · Курсы · Тренинги
-          </span>
-          <span className="text-[11px] px-2 py-0.5 font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}>
-            Скидки до 40%
-          </span>
-        </div>
+          </Typography>
+          <Chip label="Скидки до 40%" color="primary" size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
+        </Box>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-end">
-          {/* Display heading */}
-          <h1
-            className="font-display font-black leading-[0.92] tracking-tight"
-            style={{ fontSize: 'clamp(3.2rem, 10vw, 6.5rem)', color: 'var(--text)' }}
-          >
-            Знания,<br />которые<br />меняют<br />людей
-          </h1>
-
-          {/* Right column */}
-          <div className="flex flex-col gap-6">
-            <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--muted)' }}>
-              Всё для профессионального роста — от бестселлеров до интенсивных живых тренингов.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/catalog"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 transition-opacity hover:opacity-75"
-                style={{ background: 'var(--text)', color: 'var(--bg)' }}
-              >
-                Смотреть каталог →
-              </Link>
-              <Link
-                to="/catalog?cat=course"
-                className="inline-flex items-center text-sm font-medium px-5 py-2.5 transition-colors"
-                style={{ border: '1px solid var(--border)', color: 'var(--text)' }}
-              >
-                Курсы со скидкой
-              </Link>
-            </div>
-
-            {/* Stats row */}
-            <div
-              className="flex gap-6 sm:gap-10 pt-5"
-              style={{ borderTop: '1px solid var(--border)' }}
+        <Grid container spacing={{ xs: 4, md: 8 }} alignItems="flex-end">
+          <Grid item xs={12} md={6}>
+            <Typography
+              variant="h1"
+              sx={{
+                fontWeight: 900,
+                lineHeight: 0.95,
+                letterSpacing: '-0.02em',
+                fontSize: 'clamp(3rem, 10vw, 6.5rem)',
+              }}
             >
-              {[
-                { n: '2 400+', l: 'Книг' },
-                { n: '380+', l: 'Курсов' },
-                { n: '95K+', l: 'Клиентов' },
-              ].map(s => (
-                <div key={s.l}>
-                  <div className="font-display font-bold text-2xl tabular-nums" style={{ color: 'var(--text)' }}>
-                    {s.n}
-                  </div>
-                  <div className="text-xs mt-0.5 font-medium" style={{ color: 'var(--muted)' }}>
-                    {s.l}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+              Знания,<br />которые<br />меняют<br />людей
+            </Typography>
+          </Grid>
 
-      {/* ── Categories ──────────────────────────────────────────── */}
-      <section style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-        <div className="max-w-7xl mx-auto">
-          <div
-            className="grid grid-cols-1 sm:grid-cols-3"
-            style={{ '--col-border': 'var(--border)' } as React.CSSProperties}
-          >
-            {categories.map((cat, i) => (
-              <Link
-                key={cat.id}
+          <Grid item xs={12} md={6}>
+            <Stack spacing={3}>
+              <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.75, fontSize: { sm: '1.1rem' } }}>
+                Всё для профессионального роста — от бестселлеров до интенсивных живых тренингов.
+              </Typography>
+              <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
+                <Button
+                  variant="contained"
+                  component={Link}
+                  to="/catalog"
+                  disableElevation
+                  size="large"
+                >
+                  Смотреть каталог →
+                </Button>
+                <Button
+                  variant="outlined"
+                  component={Link}
+                  to="/catalog?cat=course"
+                  size="large"
+                >
+                  Курсы со скидкой
+                </Button>
+              </Stack>
+              <Divider />
+              <Stack direction="row" spacing={{ xs: 3, sm: 5 }}>
+                {[{ n: '2 400+', l: 'Книг' }, { n: '380+', l: 'Курсов' }, { n: '95K+', l: 'Клиентов' }].map(s => (
+                  <Box key={s.l}>
+                    <Typography variant="h5" fontWeight={700}>{s.n}</Typography>
+                    <Typography variant="caption" color="text.secondary">{s.l}</Typography>
+                  </Box>
+                ))}
+              </Stack>
+            </Stack>
+          </Grid>
+        </Grid>
+      </Container>
+
+      {/* Categories */}
+      <Divider />
+      <Container maxWidth="xl" disableGutters>
+        <Grid container>
+          {categories.map((cat, i) => (
+            <Grid item xs={12} sm={4} key={cat.id}>
+              <Box
+                component={Link}
                 to={`/catalog?cat=${cat.id}`}
-                className="group flex items-start sm:items-center justify-between px-6 py-7 sm:py-10 transition-colors"
-                style={{
-                  borderBottom: i < 2 ? '1px solid var(--border)' : undefined,
-                  borderRight: i < 2 ? undefined : undefined,
-                  color: 'var(--text)',
-                  borderLeft: i > 0 ? '1px solid var(--border)' : undefined,
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  px: 3,
+                  py: { xs: 3, sm: 5 },
+                  textDecoration: 'none',
+                  color: 'text.primary',
+                  borderRight: i < 2 ? { sm: 1 } : 0,
+                  borderBottom: i < 2 ? { xs: 1, sm: 0 } : 0,
+                  borderColor: 'divider',
+                  transition: 'background 0.15s',
+                  '&:hover': { bgcolor: 'action.hover' },
                 }}
               >
-                <div>
-                  <div
-                    className="font-display font-bold text-2xl sm:text-3xl transition-opacity group-hover:opacity-50"
-                    style={{ color: 'var(--text)' }}
-                  >
-                    {cat.label}
-                  </div>
-                  <div className="text-xs mt-1 font-medium" style={{ color: 'var(--muted)' }}>
-                    {cat.note}
-                  </div>
-                </div>
-                <div className="text-sm font-medium tabular-nums ml-4 shrink-0 mt-1 sm:mt-0" style={{ color: 'var(--muted)' }}>
+                <Box>
+                  <Typography variant="h5" fontWeight={700}>{cat.label}</Typography>
+                  <Typography variant="caption" color="text.secondary">{cat.note}</Typography>
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, ml: 2 }}>
                   {cat.count} →
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+                </Typography>
+              </Box>
+            </Grid>
+          ))}
+        </Grid>
+      </Container>
+      <Divider />
 
-      {/* ── Featured products ───────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <div className="flex items-baseline justify-between mb-6">
-          <h2 className="font-display font-bold text-2xl sm:text-3xl" style={{ color: 'var(--text)' }}>
-            Хиты продаж
-          </h2>
-          <Link
+      {/* Featured */}
+      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 5, sm: 7 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 3 }}>
+          <Typography variant="h4" fontWeight={700}>Хиты продаж</Typography>
+          <Button
+            component={Link}
             to="/catalog"
-            className="text-sm font-medium transition-opacity hover:opacity-50"
-            style={{ color: 'var(--muted)' }}
+            color="inherit"
+            size="small"
+            sx={{ color: 'text.secondary' }}
           >
             Все →
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-gap-px">
-          {featured.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
-      </section>
+          </Button>
+        </Box>
+        <Grid container spacing={2}>
+          {featured.map(p => (
+            <Grid item xs={12} sm={6} lg={3} key={p.id}>
+              <ProductCard product={p} />
+            </Grid>
+          ))}
+        </Grid>
+      </Container>
 
-      {/* ── Promo banner ────────────────────────────────────────── */}
-      <section style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div>
-            <span
-              className="text-[10px] uppercase tracking-[0.2em] font-semibold"
-              style={{ color: 'var(--accent)' }}
+      {/* Promo */}
+      <Box sx={{ bgcolor: 'background.paper', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
+        <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 5 } }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { sm: 'center' },
+              justifyContent: 'space-between',
+              gap: 3,
+            }}
+          >
+            <Box>
+              <Typography variant="overline" color="primary.main" fontWeight={700}>Акция месяца</Typography>
+              <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>−30% на все курсы</Typography>
+              <Typography variant="body2" color="text.secondary">До конца декабря 2024</Typography>
+            </Box>
+            <Button
+              variant="contained"
+              component={Link}
+              to="/catalog?cat=course"
+              size="large"
+              disableElevation
+              sx={{ flexShrink: 0 }}
             >
-              Акция месяца
-            </span>
-            <h3 className="font-display font-bold text-2xl sm:text-3xl mt-1.5" style={{ color: 'var(--text)' }}>
-              −30% на все курсы
-            </h3>
-            <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
-              До конца декабря 2024
-            </p>
-          </div>
-          <Link
-            to="/catalog?cat=course"
-            className="text-sm font-semibold px-6 py-3 shrink-0 transition-opacity hover:opacity-80"
-            style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
-          >
-            Смотреть курсы →
-          </Link>
-        </div>
-      </section>
+              Смотреть курсы →
+            </Button>
+          </Box>
+        </Container>
+      </Box>
 
-      {/* ── New arrivals ────────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <div className="flex items-baseline justify-between mb-6">
-          <h2 className="font-display font-bold text-2xl sm:text-3xl" style={{ color: 'var(--text)' }}>
-            Новинки
-          </h2>
-          <Link
+      {/* New arrivals */}
+      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 5, sm: 7 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 3 }}>
+          <Typography variant="h4" fontWeight={700}>Новинки</Typography>
+          <Button
+            component={Link}
             to="/catalog"
-            className="text-sm font-medium transition-opacity hover:opacity-50"
-            style={{ color: 'var(--muted)' }}
+            color="inherit"
+            size="small"
+            sx={{ color: 'text.secondary' }}
           >
             Все →
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-gap-px">
-          {newest.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
-      </section>
+          </Button>
+        </Box>
+        <Grid container spacing={2}>
+          {newest.map(p => (
+            <Grid item xs={12} sm={6} lg={3} key={p.id}>
+              <ProductCard product={p} />
+            </Grid>
+          ))}
+        </Grid>
+      </Container>
 
-      {/* ── Newsletter ──────────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
-        <div
-          className="flex flex-col sm:flex-row items-start sm:items-center gap-5 px-6 sm:px-10 py-8 sm:py-10"
-          style={{ border: '1px solid var(--border)' }}
+      {/* Newsletter */}
+      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 6, sm: 10 } }}>
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 3, sm: 5 },
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { sm: 'center' },
+            gap: 3,
+          }}
         >
-          <div className="flex-1">
-            <h3 className="font-display font-bold text-xl" style={{ color: 'var(--text)' }}>
-              Скидка 10% на первый заказ
-            </h3>
-            <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
+          <Box flex={1}>
+            <Typography variant="h6" fontWeight={700}>Скидка 10% на первый заказ</Typography>
+            <Typography variant="body2" color="text.secondary">
               Подпишитесь на рассылку и получите промокод
-            </p>
-          </div>
-          <form className="flex gap-2 w-full sm:w-auto" onSubmit={e => e.preventDefault()}>
-            <input
-              type="email"
+            </Typography>
+          </Box>
+          <Stack
+            component="form"
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+            onSubmit={(e: React.FormEvent) => e.preventDefault()}
+          >
+            <TextField
               placeholder="Ваш email"
-              className="flex-1 sm:w-56 text-sm px-3 py-2.5"
-              style={{
-                border: '1px solid var(--border)',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                outline: 'none',
-              }}
+              type="email"
+              size="small"
+              sx={{ width: { xs: '100%', sm: 220 } }}
             />
-            <button
-              type="submit"
-              className="text-sm font-semibold px-5 py-2.5 shrink-0 transition-opacity hover:opacity-75"
-              style={{ background: 'var(--text)', color: 'var(--bg)' }}
-            >
+            <Button variant="contained" type="submit" disableElevation>
               Подписаться
-            </button>
-          </form>
-        </div>
-      </section>
+            </Button>
+          </Stack>
+        </Paper>
+      </Container>
 
-    </main>
+    </Box>
   )
 }

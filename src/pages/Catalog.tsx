@@ -3,6 +3,15 @@ import { useSearchParams } from 'react-router-dom'
 import { products, categoryLabels } from '../data/products'
 import type { Category } from '../types'
 import ProductCard from '../components/ProductCard'
+import Container from '@mui/material/Container'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Tabs from '@mui/material/Tabs'
+import Tab from '@mui/material/Tab'
+import Select from '@mui/material/Select'
+import MenuItem from '@mui/material/MenuItem'
+import Grid from '@mui/material/Grid'
+import Button from '@mui/material/Button'
 
 const tabs = [
   { id: 'all', label: 'Все' },
@@ -52,67 +61,72 @@ export default function Catalog() {
   }, [cat, q, sort])
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
-      {/* Page title */}
-      <div className="mb-8" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1.25rem' }}>
-        <h1 className="font-display font-bold text-3xl sm:text-4xl" style={{ color: 'var(--text)' }}>
+    <Container maxWidth="xl" component="main" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 6 } }}>
+      <Box sx={{ mb: 4, pb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+        <Typography variant="h3" fontWeight={700}>
           {q ? `«${q}»` : (categoryLabels[cat] ?? 'Каталог')}
-        </h1>
-        <p className="text-sm mt-1.5 font-medium" style={{ color: 'var(--muted)' }}>
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {filtered.length} {filtered.length === 1 ? 'товар' : filtered.length < 5 ? 'товара' : 'товаров'}
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
-      {/* Controls */}
-      <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
-        {/* Category tabs */}
-        <div className="flex items-end gap-5 overflow-x-auto pb-px scroll-snap-x">
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+          mb: 4,
+          flexWrap: 'wrap',
+        }}
+      >
+        <Tabs
+          value={cat}
+          onChange={(_, v) => setCategory(v)}
+          sx={{ minHeight: 36 }}
+          TabIndicatorProps={{ style: { height: 2 } }}
+        >
           {tabs.map(t => (
-            <button
+            <Tab
               key={t.id}
-              onClick={() => setCategory(t.id)}
-              className={`cat-tab${cat === t.id ? ' active' : ''}`}
-            >
-              {t.label}
-            </button>
+              value={t.id}
+              label={t.label}
+              sx={{ minHeight: 36, fontSize: 14, textTransform: 'none', fontWeight: 500, px: 1.5 }}
+            />
           ))}
-        </div>
-
-        {/* Sort */}
-        <select
+        </Tabs>
+        <Select
           value={sort}
           onChange={e => setSort(e.target.value)}
-          className="text-sm py-1.5 px-3 font-medium shrink-0"
-          style={{
-            background: 'var(--bg)',
-            color: 'var(--text)',
-            border: '1px solid var(--border)',
-            outline: 'none',
-          }}
+          size="small"
+          sx={{ fontSize: 14, minWidth: 180 }}
         >
           {sortOptions.map(o => (
-            <option key={o.value} value={o.value}>{o.label}</option>
+            <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Box>
 
-      {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="py-24 text-center">
-          <p className="font-display font-bold text-4xl" style={{ color: 'var(--border)' }}>Пусто</p>
-          <p className="text-sm mt-3" style={{ color: 'var(--muted)' }}>
+        <Box sx={{ py: 15, textAlign: 'center' }}>
+          <Typography variant="h3" fontWeight={700} sx={{ opacity: 0.15 }}>Пусто</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             Попробуйте изменить запрос или выбрать другую категорию
-          </p>
-          <button onClick={() => { setParams({}); }} className="mt-5 text-sm font-medium transition-opacity hover:opacity-60" style={{ color: 'var(--accent)' }}>
+          </Typography>
+          <Button onClick={() => setParams({})} color="primary" sx={{ mt: 3 }}>
             Сбросить фильтры
-          </button>
-        </div>
+          </Button>
+        </Box>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 grid-gap-px">
-          {filtered.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
+        <Grid container spacing={2}>
+          {filtered.map(p => (
+            <Grid item xs={12} sm={6} lg={4} xl={3} key={p.id}>
+              <ProductCard product={p} />
+            </Grid>
+          ))}
+        </Grid>
       )}
-    </main>
+    </Container>
   )
 }

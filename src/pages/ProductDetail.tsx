@@ -3,40 +3,62 @@ import { products } from '../data/products'
 import { useCart } from '../store/cartContext'
 import type { BookMeta, CourseMeta, TrainingMeta } from '../types'
 import ProductCard from '../components/ProductCard'
+import Container from '@mui/material/Container'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import Grid from '@mui/material/Grid'
+import Chip from '@mui/material/Chip'
+import Divider from '@mui/material/Divider'
+import Breadcrumbs from '@mui/material/Breadcrumbs'
+import MuiLink from '@mui/material/Link'
+import Rating from '@mui/material/Rating'
+import Stack from '@mui/material/Stack'
 
 function MetaRow({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="flex justify-between items-baseline py-2.5" style={{ borderBottom: '1px solid var(--border)' }}>
-      <span className="text-xs uppercase tracking-widest font-medium" style={{ color: 'var(--muted)' }}>{label}</span>
-      <span className="text-sm font-medium" style={{ color: 'var(--text)' }}>{value}</span>
-    </div>
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        py: 1.5,
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
+    >
+      <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: '0.1em', color: 'text.secondary' }}>
+        {label}
+      </Typography>
+      <Typography variant="body2" fontWeight={500}>{value}</Typography>
+    </Box>
   )
 }
 
 function MetaBlock({ meta }: { meta: BookMeta | CourseMeta | TrainingMeta }) {
   if (meta.kind === 'book') return (
-    <div>
+    <Box>
       <MetaRow label="Страниц" value={meta.pages} />
       <MetaRow label="Жанр" value={meta.genre} />
       <MetaRow label="Издательство" value={meta.publisher} />
       <MetaRow label="Год" value={meta.year} />
-    </div>
+    </Box>
   )
   if (meta.kind === 'course') return (
-    <div>
+    <Box>
       <MetaRow label="Длительность" value={meta.duration} />
       <MetaRow label="Уроков" value={meta.lessons} />
       <MetaRow label="Уровень" value={meta.level} />
       <MetaRow label="Формат" value={meta.format} />
-    </div>
+    </Box>
   )
   return (
-    <div>
+    <Box>
       <MetaRow label="Длительность" value={meta.duration} />
       <MetaRow label="Формат" value={meta.format} />
       <MetaRow label="Группа" value={meta.groupSize} />
       <MetaRow label="Ближайший" value={meta.nextDate} />
-    </div>
+    </Box>
   )
 }
 
@@ -46,13 +68,13 @@ export default function ProductDetail() {
   const product = products.find(p => p.id === id)
 
   if (!product) return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-24 text-center">
-      <p className="font-display font-bold text-5xl" style={{ color: 'var(--border)' }}>404</p>
-      <p className="text-lg mt-4 font-medium" style={{ color: 'var(--text)' }}>Товар не найден</p>
-      <Link to="/catalog" className="mt-6 inline-block text-sm font-medium transition-opacity hover:opacity-60" style={{ color: 'var(--accent)' }}>
+    <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: 15, textAlign: 'center' }}>
+      <Typography variant="h2" fontWeight={700} sx={{ opacity: 0.1 }}>404</Typography>
+      <Typography variant="h6" fontWeight={500} sx={{ mt: 2 }}>Товар не найден</Typography>
+      <MuiLink component={Link} to="/catalog" color="primary" sx={{ mt: 3, display: 'inline-block' }}>
         ← Вернуться в каталог
-      </Link>
-    </main>
+      </MuiLink>
+    </Container>
   )
 
   const p = product
@@ -65,132 +87,164 @@ export default function ProductDetail() {
 
   const discount = p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : null
 
-  return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+  const categoryName = { book: 'Книга', course: 'Курс', training: 'Тренинг' }[p.category]
 
+  return (
+    <Container maxWidth="xl" component="main" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 6 } }}>
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs mb-8" style={{ color: 'var(--muted)' }}>
-        <Link to="/" className="transition-opacity hover:opacity-60">Главная</Link>
-        <span>/</span>
-        <Link to="/catalog" className="transition-opacity hover:opacity-60">Каталог</Link>
-        <span>/</span>
-        <span style={{ color: 'var(--text)' }}>{p.title}</span>
-      </nav>
+      <Breadcrumbs sx={{ mb: 4 }}>
+        <MuiLink component={Link} to="/" color="inherit" underline="hover" variant="body2">
+          Главная
+        </MuiLink>
+        <MuiLink component={Link} to="/catalog" color="inherit" underline="hover" variant="body2">
+          Каталог
+        </MuiLink>
+        <Typography variant="body2" color="text.primary">{p.title}</Typography>
+      </Breadcrumbs>
 
       {/* Main grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16">
-
+      <Grid container spacing={{ xs: 4, md: 6, lg: 8 }}>
         {/* Image */}
-        <div className="img-scale" style={{ border: '1px solid var(--border)' }}>
-          <img
-            src={p.image}
-            alt={p.title}
-            className="w-full object-cover"
-            style={{ aspectRatio: '4/3', display: 'block' }}
-          />
-        </div>
+        <Grid item xs={12} md={6}>
+          <Box
+            sx={{
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 2,
+              overflow: 'hidden',
+              '&:hover img': { transform: 'scale(1.03)' },
+            }}
+          >
+            <Box
+              component="img"
+              src={p.image}
+              alt={p.title}
+              sx={{
+                width: '100%',
+                objectFit: 'cover',
+                aspectRatio: '4/3',
+                display: 'block',
+                transition: 'transform 0.5s ease',
+              }}
+            />
+          </Box>
+        </Grid>
 
         {/* Info */}
-        <div className="flex flex-col">
-          {/* Category + badge */}
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-[10px] uppercase tracking-[0.2em] font-medium" style={{ color: 'var(--muted)' }}>
-              {{ book: 'Книга', course: 'Курс', training: 'Тренинг' }[p.category]}
-            </span>
-            {p.badge && (
-              <span
-                className="text-[9px] uppercase tracking-wider font-bold px-2 py-0.5"
-                style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
+        <Grid item xs={12} md={6}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            {/* Category + badge */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+              <Typography
+                variant="caption"
+                sx={{ textTransform: 'uppercase', letterSpacing: '0.15em', color: 'text.secondary' }}
               >
-                {p.badge}
-              </span>
-            )}
-          </div>
+                {categoryName}
+              </Typography>
+              {p.badge && (
+                <Chip
+                  label={p.badge}
+                  size="small"
+                  color="primary"
+                  sx={{ fontWeight: 700, fontSize: 10, height: 20, borderRadius: 1 }}
+                />
+              )}
+            </Box>
 
-          {/* Title */}
-          <h1 className="font-display font-bold leading-tight" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', color: 'var(--text)' }}>
-            {p.title}
-          </h1>
-          <p className="text-base mt-2" style={{ color: 'var(--muted)' }}>{p.author}</p>
+            {/* Title */}
+            <Typography
+              variant="h3"
+              fontWeight={700}
+              sx={{ lineHeight: 1.15, mb: 1 }}
+            >
+              {p.title}
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>{p.author}</Typography>
 
-          {/* Rating */}
-          <div className="flex items-center gap-2 mt-4">
-            <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--text)' }}>{p.rating}</span>
-            <span style={{ color: 'var(--accent)' }}>★</span>
-            <span className="text-sm" style={{ color: 'var(--muted)' }}>
-              {p.reviewCount.toLocaleString('ru-RU')} отзывов
-            </span>
-          </div>
+            {/* Rating */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
+              <Typography variant="body2" fontWeight={700}>{p.rating}</Typography>
+              <Rating value={p.rating} precision={0.1} readOnly size="small" />
+              <Typography variant="body2" color="text.secondary">
+                {p.reviewCount.toLocaleString('ru-RU')} отзывов
+              </Typography>
+            </Box>
 
-          {/* Description */}
-          <p className="text-sm leading-relaxed mt-5" style={{ color: 'var(--muted)' }}>
-            {p.description}
-          </p>
+            {/* Description */}
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.75, mb: 3 }}>
+              {p.description}
+            </Typography>
 
-          {/* Meta */}
-          <div className="mt-6" style={{ borderTop: '1px solid var(--border)' }}>
-            <MetaBlock meta={p.meta} />
-          </div>
+            {/* Meta */}
+            <Box sx={{ mb: 3, borderTop: 1, borderColor: 'divider' }}>
+              <MetaBlock meta={p.meta} />
+            </Box>
 
-          {/* Price */}
-          <div className="mt-6 flex items-baseline gap-3">
-            <span className="font-display font-bold tabular-nums" style={{ fontSize: '2rem', color: 'var(--text)' }}>
-              {p.price.toLocaleString('ru-RU')} ₽
-            </span>
-            {p.oldPrice && (
-              <span className="text-lg line-through" style={{ color: 'var(--muted)' }}>
-                {p.oldPrice.toLocaleString('ru-RU')} ₽
-              </span>
-            )}
-            {discount && (
-              <span
-                className="text-xs font-bold px-2 py-1"
-                style={{ background: 'var(--tag)', color: 'var(--accent)' }}
+            {/* Price */}
+            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, mb: 3 }}>
+              <Typography variant="h4" fontWeight={700}>
+                {p.price.toLocaleString('ru-RU')} ₽
+              </Typography>
+              {p.oldPrice && (
+                <Typography variant="h6" sx={{ textDecoration: 'line-through' }} color="text.secondary">
+                  {p.oldPrice.toLocaleString('ru-RU')} ₽
+                </Typography>
+              )}
+              {discount && (
+                <Chip
+                  label={`−${discount}%`}
+                  color="primary"
+                  size="small"
+                  sx={{ fontWeight: 700, borderRadius: 1 }}
+                />
+              )}
+            </Box>
+
+            {/* CTA */}
+            <Stack direction="row" spacing={1.5}>
+              <Button
+                variant="contained"
+                size="large"
+                onClick={handleBuy}
+                disableElevation
+                sx={{ flex: 1 }}
               >
-                −{discount}%
-              </span>
-            )}
-          </div>
+                Купить сейчас →
+              </Button>
+              <Button
+                variant="outlined"
+                size="large"
+                onClick={() => add(p)}
+                sx={{ flexShrink: 0 }}
+              >
+                В корзину
+              </Button>
+            </Stack>
 
-          {/* CTA */}
-          <div className="mt-5 flex gap-3">
-            <button
-              onClick={handleBuy}
-              className="flex-1 text-sm font-semibold py-3 transition-opacity hover:opacity-80"
-              style={{ background: 'var(--text)', color: 'var(--bg)' }}
-            >
-              Купить сейчас →
-            </button>
-            <button
-              onClick={() => add(p)}
-              className="text-sm font-medium px-4 py-3 transition-colors"
-              style={{ border: '1px solid var(--border)', color: 'var(--text)' }}
-            >
-              В корзину
-            </button>
-          </div>
-
-          {/* Trust */}
-          <div className="mt-5 flex gap-5 flex-wrap">
-            {['🔒 Безопасная оплата', '↩️ Возврат 14 дней'].map(t => (
-              <span key={t} className="text-xs" style={{ color: 'var(--muted)' }}>{t}</span>
-            ))}
-          </div>
-        </div>
-      </div>
+            {/* Trust */}
+            <Stack direction="row" spacing={2} sx={{ mt: 2.5 }}>
+              {['🔒 Безопасная оплата', '↩️ Возврат 14 дней'].map(t => (
+                <Typography key={t} variant="caption" color="text.secondary">{t}</Typography>
+              ))}
+            </Stack>
+          </Box>
+        </Grid>
+      </Grid>
 
       {/* Related */}
       {related.length > 0 && (
-        <section className="mt-16 pt-10" style={{ borderTop: '1px solid var(--border)' }}>
-          <h2 className="font-display font-bold text-2xl mb-6" style={{ color: 'var(--text)' }}>
-            Похожие товары
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-gap-px">
-            {related.map(x => <ProductCard key={x.id} product={x} />)}
-          </div>
-        </section>
+        <Box sx={{ mt: 10 }}>
+          <Divider sx={{ mb: 5 }} />
+          <Typography variant="h4" fontWeight={700} sx={{ mb: 3 }}>Похожие товары</Typography>
+          <Grid container spacing={2}>
+            {related.map(x => (
+              <Grid item xs={12} sm={6} lg={3} key={x.id}>
+                <ProductCard product={x} />
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
       )}
-
-    </main>
+    </Container>
   )
 }
