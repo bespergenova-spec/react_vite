@@ -9,7 +9,7 @@ export default function Rating({ value, className }: { value: number; className?
           key={i}
           className={cn(
             'size-3.5',
-            i <= Math.round(value) ? 'fill-primary text-primary' : 'text-muted-foreground/40',
+            i <= Math.round(value) ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40',
           )}
         />
       ))}
