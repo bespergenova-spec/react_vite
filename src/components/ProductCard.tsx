@@ -45,7 +45,7 @@ export default function ProductCard({ product }: { product: Product }) {
             '&:hover': { transform: 'scale(1.04)' },
             cursor: 'pointer',
           }}
-          onClick={() => window.location.href = `/product/${product.id}`}
+          onClick={() => { window.location.href = `/product/${product.id}` }}
         />
       </Box>
 
@@ -54,31 +54,20 @@ export default function ProductCard({ product }: { product: Product }) {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
             <Typography
               variant="caption"
-              color="text.secondary"
-              sx={{ textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 10 }}
+              sx={{ color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 10 }}
             >
               {categoryLabel[product.category]}
             </Typography>
             {product.badge && (
-              <Chip
-                label={product.badge}
-                size="small"
-                color="primary"
-                sx={{ height: 18, fontSize: 9, fontWeight: 700, borderRadius: 1 }}
-              />
+              <Chip label={product.badge} size="small" color="primary" sx={{ height: 18, fontSize: 9, fontWeight: 700, borderRadius: 1 }} />
             )}
           </Box>
 
-          <MuiLink
-            component={Link}
-            to={`/product/${product.id}`}
-            underline="none"
-            color="text.primary"
-          >
+          <MuiLink component={Link} to={`/product/${product.id}`} underline="none" color="text.primary">
             <Typography
               variant="body2"
-              fontWeight={700}
               sx={{
+                fontWeight: 700,
                 lineHeight: 1.3,
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
@@ -92,14 +81,17 @@ export default function ProductCard({ product }: { product: Product }) {
             </Typography>
           </MuiLink>
 
-          <Typography variant="caption" color="text.secondary" noWrap display="block" sx={{ mt: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{ color: 'text.secondary', mt: 0.5, display: 'block', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}
+          >
             {product.author}
           </Typography>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
-            <Typography variant="caption" fontWeight={600}>{product.rating}</Typography>
+            <Typography variant="caption" sx={{ fontWeight: 600 }}>{product.rating}</Typography>
             <Rating value={product.rating} precision={0.1} readOnly size="small" sx={{ fontSize: 12 }} />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               ({product.reviewCount.toLocaleString('ru-RU')})
             </Typography>
           </Box>
@@ -107,26 +99,16 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <CardActions sx={{ pt: 1, px: { xs: 1.5, sm: 2 }, pb: { xs: 1.5, sm: 2 }, justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5 }}>
           <Box>
-            <Typography variant="body2" fontWeight={700} component="span">
+            <Typography component="span" variant="body2" sx={{ fontWeight: 700 }}>
               {product.price.toLocaleString('ru-RU')} ₽
             </Typography>
             {product.oldPrice && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'line-through', ml: 1 }}
-              >
+              <Typography component="span" variant="caption" sx={{ color: 'text.secondary', textDecoration: 'line-through', ml: 1 }}>
                 {product.oldPrice.toLocaleString('ru-RU')} ₽
               </Typography>
             )}
           </Box>
-          <Button
-            size="small"
-            variant="contained"
-            onClick={() => add(product)}
-            disableElevation
-            sx={{ fontSize: 11, px: 1.5, py: 0.5, minWidth: 0, flexShrink: 0 }}
-          >
+          <Button size="small" variant="contained" onClick={() => add(product)} disableElevation sx={{ fontSize: 11, px: 1.5, py: 0.5, minWidth: 0, flexShrink: 0 }}>
             + В корзину
           </Button>
         </CardActions>

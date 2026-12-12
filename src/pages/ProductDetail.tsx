@@ -17,20 +17,11 @@ import Stack from '@mui/material/Stack'
 
 function MetaRow({ label, value }: { label: string; value: string | number }) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'baseline',
-        py: 1.5,
-        borderBottom: 1,
-        borderColor: 'divider',
-      }}
-    >
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
       <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: '0.1em', color: 'text.secondary' }}>
         {label}
       </Typography>
-      <Typography variant="body2" fontWeight={500}>{value}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 500 }}>{value}</Typography>
     </Box>
   )
 }
@@ -69,8 +60,8 @@ export default function ProductDetail() {
 
   if (!product) return (
     <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: 15, textAlign: 'center' }}>
-      <Typography variant="h2" fontWeight={700} sx={{ opacity: 0.1 }}>404</Typography>
-      <Typography variant="h6" fontWeight={500} sx={{ mt: 2 }}>Товар не найден</Typography>
+      <Typography variant="h2" sx={{ fontWeight: 700, opacity: 0.1 }}>404</Typography>
+      <Typography variant="h6" sx={{ fontWeight: 500, mt: 2 }}>Товар не найден</Typography>
       <MuiLink component={Link} to="/catalog" color="primary" sx={{ mt: 3, display: 'inline-block' }}>
         ← Вернуться в каталог
       </MuiLink>
@@ -86,145 +77,84 @@ export default function ProductDetail() {
   }
 
   const discount = p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : null
-
   const categoryName = { book: 'Книга', course: 'Курс', training: 'Тренинг' }[p.category]
 
   return (
     <Container maxWidth="xl" component="main" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 6 } }}>
       {/* Breadcrumbs */}
       <Breadcrumbs sx={{ mb: 4 }}>
-        <MuiLink component={Link} to="/" color="inherit" underline="hover" variant="body2">
-          Главная
-        </MuiLink>
-        <MuiLink component={Link} to="/catalog" color="inherit" underline="hover" variant="body2">
-          Каталог
-        </MuiLink>
-        <Typography variant="body2" color="text.primary">{p.title}</Typography>
+        <MuiLink component={Link} to="/" color="inherit" underline="hover" variant="body2">Главная</MuiLink>
+        <MuiLink component={Link} to="/catalog" color="inherit" underline="hover" variant="body2">Каталог</MuiLink>
+        <Typography variant="body2">{p.title}</Typography>
       </Breadcrumbs>
 
       {/* Main grid */}
       <Grid container spacing={{ xs: 4, md: 6, lg: 8 }}>
-        {/* Image */}
-        <Grid item xs={12} md={6}>
-          <Box
-            sx={{
-              border: 1,
-              borderColor: 'divider',
-              borderRadius: 2,
-              overflow: 'hidden',
-              '&:hover img': { transform: 'scale(1.03)' },
-            }}
-          >
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', '&:hover img': { transform: 'scale(1.03)' } }}>
             <Box
               component="img"
               src={p.image}
               alt={p.title}
-              sx={{
-                width: '100%',
-                objectFit: 'cover',
-                aspectRatio: '4/3',
-                display: 'block',
-                transition: 'transform 0.5s ease',
-              }}
+              sx={{ width: '100%', objectFit: 'cover', aspectRatio: '4/3', display: 'block', transition: 'transform 0.5s ease' }}
             />
           </Box>
         </Grid>
 
-        {/* Info */}
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            {/* Category + badge */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-              <Typography
-                variant="caption"
-                sx={{ textTransform: 'uppercase', letterSpacing: '0.15em', color: 'text.secondary' }}
-              >
+              <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: '0.15em', color: 'text.secondary' }}>
                 {categoryName}
               </Typography>
               {p.badge && (
-                <Chip
-                  label={p.badge}
-                  size="small"
-                  color="primary"
-                  sx={{ fontWeight: 700, fontSize: 10, height: 20, borderRadius: 1 }}
-                />
+                <Chip label={p.badge} size="small" color="primary" sx={{ fontWeight: 700, fontSize: 10, height: 20, borderRadius: 1 }} />
               )}
             </Box>
 
-            {/* Title */}
-            <Typography
-              variant="h3"
-              fontWeight={700}
-              sx={{ lineHeight: 1.15, mb: 1 }}
-            >
-              {p.title}
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>{p.author}</Typography>
+            <Typography variant="h3" sx={{ fontWeight: 700, lineHeight: 1.15, mb: 1 }}>{p.title}</Typography>
+            <Typography variant="body1" sx={{ color: 'text.secondary', mb: 2 }}>{p.author}</Typography>
 
-            {/* Rating */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-              <Typography variant="body2" fontWeight={700}>{p.rating}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>{p.rating}</Typography>
               <Rating value={p.rating} precision={0.1} readOnly size="small" />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {p.reviewCount.toLocaleString('ru-RU')} отзывов
               </Typography>
             </Box>
 
-            {/* Description */}
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.75, mb: 3 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.75, mb: 3 }}>
               {p.description}
             </Typography>
 
-            {/* Meta */}
             <Box sx={{ mb: 3, borderTop: 1, borderColor: 'divider' }}>
               <MetaBlock meta={p.meta} />
             </Box>
 
-            {/* Price */}
             <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, mb: 3 }}>
-              <Typography variant="h4" fontWeight={700}>
-                {p.price.toLocaleString('ru-RU')} ₽
-              </Typography>
+              <Typography variant="h4" sx={{ fontWeight: 700 }}>{p.price.toLocaleString('ru-RU')} ₽</Typography>
               {p.oldPrice && (
-                <Typography variant="h6" sx={{ textDecoration: 'line-through' }} color="text.secondary">
+                <Typography variant="h6" sx={{ textDecoration: 'line-through', color: 'text.secondary' }}>
                   {p.oldPrice.toLocaleString('ru-RU')} ₽
                 </Typography>
               )}
               {discount && (
-                <Chip
-                  label={`−${discount}%`}
-                  color="primary"
-                  size="small"
-                  sx={{ fontWeight: 700, borderRadius: 1 }}
-                />
+                <Chip label={`−${discount}%`} color="primary" size="small" sx={{ fontWeight: 700, borderRadius: 1 }} />
               )}
             </Box>
 
-            {/* CTA */}
             <Stack direction="row" spacing={1.5}>
-              <Button
-                variant="contained"
-                size="large"
-                onClick={handleBuy}
-                disableElevation
-                sx={{ flex: 1 }}
-              >
+              <Button variant="contained" size="large" onClick={handleBuy} disableElevation sx={{ flex: 1 }}>
                 Купить сейчас →
               </Button>
-              <Button
-                variant="outlined"
-                size="large"
-                onClick={() => add(p)}
-                sx={{ flexShrink: 0 }}
-              >
+              <Button variant="outlined" size="large" onClick={() => add(p)} sx={{ flexShrink: 0 }}>
                 В корзину
               </Button>
             </Stack>
 
-            {/* Trust */}
             <Stack direction="row" spacing={2} sx={{ mt: 2.5 }}>
               {['🔒 Безопасная оплата', '↩️ Возврат 14 дней'].map(t => (
-                <Typography key={t} variant="caption" color="text.secondary">{t}</Typography>
+                <Typography key={t} variant="caption" sx={{ color: 'text.secondary' }}>{t}</Typography>
               ))}
             </Stack>
           </Box>
@@ -235,12 +165,10 @@ export default function ProductDetail() {
       {related.length > 0 && (
         <Box sx={{ mt: 10 }}>
           <Divider sx={{ mb: 5 }} />
-          <Typography variant="h4" fontWeight={700} sx={{ mb: 3 }}>Похожие товары</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>Похожие товары</Typography>
           <Grid container spacing={2}>
             {related.map(x => (
-              <Grid item xs={12} sm={6} lg={3} key={x.id}>
-                <ProductCard product={x} />
-              </Grid>
+              <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={x.id}><ProductCard product={x} /></Grid>
             ))}
           </Grid>
         </Box>

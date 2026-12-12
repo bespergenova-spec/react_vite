@@ -63,29 +63,20 @@ export default function Catalog() {
   return (
     <Container maxWidth="xl" component="main" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 4, sm: 6 } }}>
       <Box sx={{ mb: 4, pb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography variant="h3" fontWeight={700}>
+        <Typography variant="h3" sx={{ fontWeight: 700 }}>
           {q ? `«${q}»` : (categoryLabels[cat] ?? 'Каталог')}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
           {filtered.length} {filtered.length === 1 ? 'товар' : filtered.length < 5 ? 'товара' : 'товаров'}
         </Typography>
       </Box>
 
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          mb: 4,
-          flexWrap: 'wrap',
-        }}
-      >
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 4, flexWrap: 'wrap' }}>
         <Tabs
           value={cat}
           onChange={(_, v) => setCategory(v)}
           sx={{ minHeight: 36 }}
-          TabIndicatorProps={{ style: { height: 2 } }}
+          slotProps={{ indicator: { style: { height: 2 } } }}
         >
           {tabs.map(t => (
             <Tab
@@ -96,12 +87,7 @@ export default function Catalog() {
             />
           ))}
         </Tabs>
-        <Select
-          value={sort}
-          onChange={e => setSort(e.target.value)}
-          size="small"
-          sx={{ fontSize: 14, minWidth: 180 }}
-        >
+        <Select value={sort} onChange={e => setSort(e.target.value)} size="small" sx={{ fontSize: 14, minWidth: 180 }}>
           {sortOptions.map(o => (
             <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
           ))}
@@ -110,8 +96,8 @@ export default function Catalog() {
 
       {filtered.length === 0 ? (
         <Box sx={{ py: 15, textAlign: 'center' }}>
-          <Typography variant="h3" fontWeight={700} sx={{ opacity: 0.15 }}>Пусто</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          <Typography variant="h3" sx={{ fontWeight: 700, opacity: 0.15 }}>Пусто</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
             Попробуйте изменить запрос или выбрать другую категорию
           </Typography>
           <Button onClick={() => setParams({})} color="primary" sx={{ mt: 3 }}>
@@ -121,7 +107,7 @@ export default function Catalog() {
       ) : (
         <Grid container spacing={2}>
           {filtered.map(p => (
-            <Grid item xs={12} sm={6} lg={4} xl={3} key={p.id}>
+            <Grid size={{ xs: 12, sm: 6, lg: 4, xl: 3 }} key={p.id}>
               <ProductCard product={p} />
             </Grid>
           ))}
