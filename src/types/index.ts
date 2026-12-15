@@ -43,3 +43,16 @@ export interface CartItem {
   product: Product
   quantity: number
 }
+
+/** Запись журнала консультанта: один вызов функции, который запросила модель. */
+export interface ToolLogEntry {
+  name: string
+  arguments: Record<string, unknown>
+  resultCount: number
+  error?: string
+}
+
+export interface ConsultantResponse {
+  answer: string
+  log: ToolLogEntry[]
+}

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCart } from '../store/cartContext'
 import { useTheme } from '../store/themeContext'
+import Consultant from './Consultant'
 
 const navLinks = [
   { to: '/catalog?cat=book', label: 'Книги' },
@@ -58,7 +59,8 @@ export default function Header() {
           </button>
         </form>
 
-        <div className="ml-auto flex items-center sm:ml-0">
+        <div className="ml-auto flex items-center gap-1 sm:ml-0">
+          <Consultant />
           <Button variant="ghost" size="icon" onClick={toggle} aria-label="Переключить тему">
             {theme === 'dark' ? <Sun /> : <Moon />}
           </Button>
