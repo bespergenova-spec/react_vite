@@ -1,4 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
+import { RotateCcw, ShieldCheck } from 'lucide-react'
 import { products } from '../data/products'
 import { useCart } from '../store/cartContext'
 import type { BookMeta, CourseMeta, TrainingMeta } from '../types'
@@ -58,7 +59,7 @@ export default function ProductDetail() {
   const product = products.find(p => p.id === id)
 
   if (!product) return (
-    <main className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6">
+    <main id="main" className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6">
       <p className="text-6xl font-bold opacity-10">404</p>
       <p className="mt-4 text-lg font-medium">Товар не найден</p>
       <Button asChild variant="link" className="mt-4">
@@ -79,8 +80,8 @@ export default function ProductDetail() {
   const categoryName = { book: 'Книга', course: 'Курс', training: 'Тренинг' }[p.category]
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <Breadcrumb className="mb-8">
+    <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      <Breadcrumb aria-label="Хлебные крошки" className="mb-8">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild><Link to="/">Главная</Link></BreadcrumbLink>
@@ -101,6 +102,10 @@ export default function ProductDetail() {
           <img
             src={p.image}
             alt={p.title}
+            width={400}
+            height={300}
+            fetchPriority="high"
+            decoding="async"
             className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </div>
@@ -142,7 +147,8 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-5 flex gap-4 text-xs text-muted-foreground">
-            {['🔒 Безопасная оплата', '↩️ Возврат 14 дней'].map(t => <span key={t}>{t}</span>)}
+            <span className="flex items-center gap-1.5"><ShieldCheck className="size-4" />Безопасная оплата</span>
+            <span className="flex items-center gap-1.5"><RotateCcw className="size-4" />Возврат 14 дней</span>
           </div>
         </div>
       </div>
@@ -151,9 +157,9 @@ export default function ProductDetail() {
         <section className="mt-20">
           <Separator className="mb-10" />
           <h2 className="mb-6 text-3xl font-bold">Похожие товары</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {related.map(x => <ProductCard key={x.id} product={x} />)}
-          </div>
+          </ul>
         </section>
       )}
     </main>

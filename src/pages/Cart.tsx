@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Minus, Plus, RotateCcw, ShieldCheck, Truck } from 'lucide-react'
 import { useCart } from '../store/cartContext'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -8,7 +9,7 @@ export default function Cart() {
   const { items, remove, setQty, total, count, clear } = useCart()
 
   if (items.length === 0) return (
-    <main className="mx-auto max-w-xl px-4 py-24 text-center">
+    <main id="main" className="mx-auto max-w-xl px-4 py-24 text-center">
       <p className="text-6xl font-bold opacity-10">Пусто</p>
       <p className="mt-4 text-lg font-medium">Корзина пуста</p>
       <p className="text-sm text-muted-foreground">Добавьте товары из каталога</p>
@@ -19,7 +20,7 @@ export default function Cart() {
   )
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <main id="main" className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8 border-b pb-4">
         <h1 className="text-4xl font-bold">Корзина</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -33,10 +34,13 @@ export default function Cart() {
             {items.map(({ product, quantity }, i) => (
               <div key={product.id}>
                 <div className="flex gap-4 p-4">
-                  <Link to={`/product/${product.id}`} className="shrink-0">
+                  <Link to={`/product/${product.id}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
                     <img
                       src={product.image}
-                      alt={product.title}
+                      alt=""
+                      width={80}
+                      height={80}
+                      loading="lazy"
                       className="size-20 rounded-md border object-cover"
                     />
                   </Link>
@@ -57,7 +61,7 @@ export default function Cart() {
                           onClick={() => (quantity === 1 ? remove(product.id) : setQty(product.id, quantity - 1))}
                           aria-label="Уменьшить"
                         >
-                          −
+                          <Minus />
                         </Button>
                         <span className="flex size-8 items-center justify-center border-x text-sm font-medium">
                           {quantity}
@@ -69,7 +73,7 @@ export default function Cart() {
                           onClick={() => setQty(product.id, quantity + 1)}
                           aria-label="Увеличить"
                         >
-                          +
+                          <Plus />
                         </Button>
                       </div>
                       <Button
@@ -120,8 +124,15 @@ export default function Cart() {
             </Button>
             <Separator className="my-5" />
             <ul className="flex flex-col gap-2 text-xs text-muted-foreground">
-              {['🔒 Безопасная оплата', '📦 Быстрая доставка', '↩️ Возврат 14 дней'].map(t => (
-                <li key={t}>{t}</li>
+              {[
+                { icon: ShieldCheck, text: 'Безопасная оплата' },
+                { icon: Truck, text: 'Быстрая доставка' },
+                { icon: RotateCcw, text: 'Возврат 14 дней' },
+              ].map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-center gap-2">
+                  <Icon className="size-4" />
+                  {text}
+                </li>
               ))}
             </ul>
           </Card>

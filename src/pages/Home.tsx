@@ -24,7 +24,7 @@ const stats = [
 
 export default function Home() {
   return (
-    <main>
+    <main id="main">
       {/* Hero */}
       <section className="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
         <div className="mb-8 flex items-center gap-4 border-b pb-5">
@@ -34,7 +34,7 @@ export default function Home() {
 
         <div className="grid items-end gap-8 md:grid-cols-2 md:gap-16">
           <h1 className="text-[clamp(3rem,10vw,6.5rem)] font-black leading-[0.95] tracking-tight">
-            Знания,<br />которые<br />меняют<br />людей
+            Знания, <br />которые <br />меняют <br />людей
           </h1>
 
           <div className="flex flex-col gap-6">
@@ -91,9 +91,9 @@ export default function Home() {
             <Link to="/catalog">Все →</Link>
           </Button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
+        </ul>
       </section>
 
       {/* Promo */}
@@ -118,9 +118,9 @@ export default function Home() {
             <Link to="/catalog">Все →</Link>
           </Button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {newest.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
+        </ul>
       </section>
 
       {/* Newsletter */}
@@ -134,7 +134,7 @@ export default function Home() {
             className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row"
             onSubmit={e => e.preventDefault()}
           >
-            <Input type="email" placeholder="Ваш email" className="sm:w-56" />
+            <Input type="email" aria-label="Ваш email" autoComplete="email" placeholder="Ваш email" className="sm:w-56" />
             <Button type="submit">Подписаться</Button>
           </form>
         </Card>

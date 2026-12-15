@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 export default function Rating({ value, className }: { value: number; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-0.5', className)} aria-label={`Рейтинг ${value}`}>
+    <span role="img" className={cn('inline-flex items-center gap-0.5', className)} aria-label={`Рейтинг ${value} из 5`}>
       {[1, 2, 3, 4, 5].map(i => (
         <Star
           key={i}

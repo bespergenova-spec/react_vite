@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ShoppingBag } from 'lucide-react'
+import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -40,7 +40,9 @@ export default function CartDrawer() {
                   <li key={product.id} className="flex gap-3">
                     <img
                       src={product.image}
-                      alt={product.title}
+                      alt=""
+                      width={64}
+                      height={64}
                       className="size-16 shrink-0 rounded-md border object-cover"
                     />
                     <div className="min-w-0 flex-1">
@@ -54,7 +56,7 @@ export default function CartDrawer() {
                           onClick={() => (quantity === 1 ? remove(product.id) : setQty(product.id, quantity - 1))}
                           aria-label="Уменьшить"
                         >
-                          −
+                          <Minus />
                         </Button>
                         <span className="w-6 text-center text-sm font-medium">{quantity}</span>
                         <Button
@@ -64,7 +66,7 @@ export default function CartDrawer() {
                           onClick={() => setQty(product.id, quantity + 1)}
                           aria-label="Увеличить"
                         >
-                          +
+                          <Plus />
                         </Button>
                         <Button
                           variant="ghost"

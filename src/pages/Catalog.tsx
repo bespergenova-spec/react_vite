@@ -5,7 +5,6 @@ import type { Category } from '../types'
 import ProductCard from '../components/ProductCard'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 const tabs = [
   { id: 'all', label: 'Все' },
@@ -55,7 +54,7 @@ export default function Catalog() {
   }, [cat, q, sort])
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8 border-b pb-5">
         <h1 className="text-4xl font-bold">{q ? `«${q}»` : (categoryLabels[cat] ?? 'Каталог')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -64,15 +63,24 @@ export default function Catalog() {
       </div>
 
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <Tabs value={cat} onValueChange={setCategory}>
-          <TabsList>
-            {tabs.map(t => (
-              <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <nav
+          aria-label="Категории"
+          className="inline-flex h-10 items-center rounded-md bg-muted p-1 text-muted-foreground"
+        >
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={cat === t.id}
+              onClick={() => setCategory(t.id)}
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-sm px-3 text-sm font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
         <Select value={sort} onValueChange={setSort}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-48" aria-label="Сортировка">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -94,9 +102,12 @@ export default function Catalog() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
+        <>
+          <h2 className="sr-only">Список товаров</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map(p => <ProductCard key={p.id} product={p} />)}
+          </ul>
+        </>
       )}
     </main>
   )
