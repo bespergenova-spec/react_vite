@@ -13,7 +13,7 @@ declare namespace Cloudflare {
 }
 interface Env extends Cloudflare.Env {}
 
-// Runtime types generated with workerd@1.20261208.1 2024-12-01 nodejs_compat
+// Runtime types generated with workerd@1.20261208.1 2026-12-01
 // Begin runtime types
 /*! *****************************************************************************
 Copyright (c) Cloudflare. All rights reserved.
@@ -379,6 +379,7 @@ interface TestController {
 interface ExecutionContext<Props = unknown> {
     waitUntil(promise: Promise<any>): void;
     passThroughOnException(): void;
+    readonly exports: Cloudflare.Exports;
     readonly props: Props;
     cache?: CacheContext;
     readonly access?: CloudflareAccessContext;
@@ -410,6 +411,8 @@ declare abstract class Navigator {
     readonly userAgent: string;
     readonly hardwareConcurrency: number;
     readonly platform: string;
+    readonly language: string;
+    readonly languages: string[];
 }
 interface AlarmInvocationInfo {
     readonly isRetry: boolean;
@@ -488,6 +491,7 @@ interface DurableObjectRetryOptions {
 }
 interface DurableObjectState<Props = unknown> {
     waitUntil(promise: Promise<any>): void;
+    readonly exports: Cloudflare.Exports;
     readonly props: Props;
     readonly id: DurableObjectId;
     readonly storage: DurableObjectStorage;
@@ -1659,7 +1663,7 @@ declare class Headers {
         value: string
     ]>;
 }
-type BodyInit = ReadableStream<Uint8Array> | string | ArrayBuffer | ArrayBufferView | Blob | URLSearchParams | FormData;
+type BodyInit = ReadableStream<Uint8Array> | string | ArrayBuffer | ArrayBufferView | Blob | URLSearchParams | FormData | Iterable<ArrayBuffer | ArrayBufferView> | AsyncIterable<ArrayBuffer | ArrayBufferView>;
 declare abstract class Body {
     /* [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/body) */
     get body(): ReadableStream | null;
@@ -1816,7 +1820,7 @@ interface Request<CfHostMetadata = unknown, Cf = CfProperties<CfHostMetadata>> e
      *
      * [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/cache)
      */
-    cache?: "no-store";
+    cache?: "no-store" | "no-cache";
 }
 interface RequestInit<Cf = CfProperties> {
     /* A string to set request's method. */
@@ -1830,7 +1834,7 @@ interface RequestInit<Cf = CfProperties> {
     fetcher?: (Fetcher | null);
     cf?: Cf;
     /* A string indicating how the request will interact with the browser's cache to set request's cache. */
-    cache?: "no-store";
+    cache?: "no-store" | "no-cache";
     /* A cryptographic hash of the resource to be fetched by request. Sets request's integrity. */
     integrity?: string;
     /* An AbortSignal to set request's signal. */
@@ -2784,35 +2788,6 @@ interface TraceMetrics {
 }
 interface UnsafeTraceMetrics {
     fromTrace(item: TraceItem): TraceMetrics;
-}
-interface URLPatternURLPatternInit {
-    protocol?: string;
-    username?: string;
-    password?: string;
-    hostname?: string;
-    port?: string;
-    pathname?: string;
-    search?: string;
-    hash?: string;
-    baseURL?: string;
-}
-interface URLPatternURLPatternComponentResult {
-    input: string;
-    groups: Record<string, string>;
-}
-interface URLPatternURLPatternResult {
-    inputs: (string | URLPatternURLPatternInit)[];
-    protocol: URLPatternURLPatternComponentResult;
-    username: URLPatternURLPatternComponentResult;
-    password: URLPatternURLPatternComponentResult;
-    hostname: URLPatternURLPatternComponentResult;
-    port: URLPatternURLPatternComponentResult;
-    pathname: URLPatternURLPatternComponentResult;
-    search: URLPatternURLPatternComponentResult;
-    hash: URLPatternURLPatternComponentResult;
-}
-interface URLPatternURLPatternOptions {
-    ignoreCase?: boolean;
 }
 type WebSocketEventMap = {
     close: CloseEvent;

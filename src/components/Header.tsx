@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Moon, Search, ShoppingBag, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import Consultant from './Consultant'
+import Logo from './Logo'
 import { useCart } from '../store/cartContext'
 import { useTheme } from '../store/themeContext'
 
@@ -30,11 +32,12 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:h-16 sm:px-6">
-        <Link to="/" className="mr-4 shrink-0 text-xl font-extrabold tracking-tight">
+        <Link to="/" className="mr-4 flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight">
+          <Logo />
           Знания
         </Link>
 
-        <nav className="hidden gap-1 md:flex">
+        <nav aria-label="Основная навигация" className="hidden gap-1 md:flex">
           {navLinks.map(l => (
             <Button key={l.to} asChild variant="ghost" size="sm" className="text-muted-foreground">
               <Link to={l.to}>{l.label}</Link>
@@ -42,8 +45,10 @@ export default function Header() {
           ))}
         </nav>
 
-        <form onSubmit={handleSearch} className="relative ml-auto hidden sm:block">
+        <form onSubmit={handleSearch} role="search" className="relative ml-auto hidden sm:block">
           <Input
+            type="search"
+            aria-label="Поиск по каталогу"
             placeholder="Поиск..."
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -58,11 +63,12 @@ export default function Header() {
           </button>
         </form>
 
-        <div className="ml-auto flex items-center sm:ml-0">
+        <div className="ml-auto flex items-center gap-1 sm:ml-0">
+          <Consultant />
           <Button variant="ghost" size="icon" onClick={toggle} aria-label="Переключить тему">
             {theme === 'dark' ? <Sun /> : <Moon />}
           </Button>
-          <Button variant="ghost" size="icon" onClick={toggleCart} aria-label="Корзина" className="relative">
+          <Button variant="ghost" size="icon" onClick={toggleCart} aria-label={count > 0 ? `Корзина, товаров: ${count}` : 'Корзина'} className="relative">
             <ShoppingBag />
             {count > 0 && (
               <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
