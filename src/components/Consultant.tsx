@@ -9,9 +9,9 @@ import { Textarea } from '@/components/ui/textarea'
 const MAX_QUESTION = 500
 
 const examples = [
-  'Посоветуй книги до 1000 ₽',
-  'Что подарить коллеге на день рождения?',
-  'Какие есть курсы?',
+  'О чём будет книга?',
+  'В каком формате она выйдет?',
+  'Когда начнутся продажи?',
 ]
 
 interface LogEntry {
@@ -81,7 +81,7 @@ export default function Consultant() {
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b px-5 py-4 text-left">
           <SheetTitle>Консультант</SheetTitle>
-          <SheetDescription>Спросите о книгах, курсах и тренингах — подберу из каталога.</SheetDescription>
+          <SheetDescription>Спросите о книге, формате и старте продаж.</SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -94,7 +94,7 @@ export default function Consultant() {
               onKeyDown={handleKeyDown}
               maxLength={MAX_QUESTION}
               rows={3}
-              placeholder="Например: что подарить другу до 1500 ₽?"
+              placeholder="Например: когда выйдет книга?"
             />
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">{question.length}/{MAX_QUESTION}</span>

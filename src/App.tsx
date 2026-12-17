@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CartDrawer from './components/CartDrawer'
@@ -9,11 +10,24 @@ import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 
+/** При переходе открывает страницу с начала или с нужного раздела (#path). */
+function ScrollManager() {
+  const { pathname, hash, key } = useLocation()
+
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash, key])
+
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
         <CartProvider>
+          <ScrollManager />
           <div className="flex min-h-screen flex-col">
             <a
               href="#main"

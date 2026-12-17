@@ -1,21 +1,21 @@
-import { products } from '../src/data/products.ts'
+import { book, formatLabels, formatPrice, products } from '../src/data/products.ts'
+import type { Format } from '../src/types/index.ts'
 
-export const CATEGORIES = ['book', 'course', 'training'] as const
-export type CatalogCategory = (typeof CATEGORIES)[number]
+export const FORMATS = ['ebook'] as const satisfies readonly Format[]
 
 export interface FindProductsArgs {
-  category?: CatalogCategory
-  max_price?: number
+  format?: Format
 }
 
 export interface ProductHit {
   id: string
-  category: CatalogCategory
+  format: string
   title: string
   author: string
-  price: number
-  old_price?: number
-  rating: number
+  genre: string
+  price: string
+  availability: string
+  status: string
   description: string
 }
 
@@ -26,18 +26,11 @@ export type ArgsCheck =
 export function checkFindProductsArgs(value: Record<string, unknown>): ArgsCheck {
   const args: FindProductsArgs = {}
 
-  if (value.category !== undefined && value.category !== null) {
-    if (typeof value.category !== 'string' || !(CATEGORIES as readonly string[]).includes(value.category)) {
-      return { ok: false, error: `category должен быть одним из: ${CATEGORIES.join(', ')}` }
+  if (value.format !== undefined && value.format !== null) {
+    if (typeof value.format !== 'string' || !(FORMATS as readonly string[]).includes(value.format)) {
+      return { ok: false, error: `format должен быть одним из: ${FORMATS.join(', ')}` }
     }
-    args.category = value.category as CatalogCategory
-  }
-
-  if (value.max_price !== undefined && value.max_price !== null) {
-    if (typeof value.max_price !== 'number' || !Number.isFinite(value.max_price) || value.max_price <= 0) {
-      return { ok: false, error: 'max_price должен быть положительным числом (рубли)' }
-    }
-    args.max_price = value.max_price
+    args.format = value.format as Format
   }
 
   return { ok: true, args }
@@ -45,16 +38,16 @@ export function checkFindProductsArgs(value: Record<string, unknown>): ArgsCheck
 
 export function findProducts(args: FindProductsArgs): ProductHit[] {
   return products
-    .filter(p => (args.category ? p.category === args.category : true))
-    .filter(p => (args.max_price !== undefined ? p.price <= args.max_price : true))
+    .filter(p => (args.format ? p.format === args.format : true))
     .map(p => ({
       id: p.id,
-      category: p.category,
+      format: formatLabels[p.format],
       title: p.title,
       author: p.author,
-      price: p.price,
-      ...(p.oldPrice !== undefined ? { old_price: p.oldPrice } : {}),
-      rating: p.rating,
+      genre: book.genre,
+      price: formatPrice(p.price),
+      availability: book.salesNote,
+      status: book.status,
       description: p.description,
     }))
 }

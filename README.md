@@ -1,32 +1,85 @@
-# React + TypeScript + Vite
+# Книжная лавка Балнур
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Интернет-магазин фэнтези-книг. Автор — Балнур Есперген. Первая книга ещё пишется, названия пока нет. **Старт продаж скоро.**
 
-Currently, two official plugins are available:
+Репозиторий: https://github.com/bespergenova-spec/react_vite
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Что есть на сайте
 
-## React Compiler
+- Главная: первый экран с временной обложкой, этапы работы над книгой, сама книга, вопросы и ответы.
+- Каталог и страница электронной книги.
+- Корзина, которая сохраняется в браузере. Оформление заказа закрыто до старта продаж.
+- ИИ-консультант (Cloudflare Workers AI с вызовом функции): отвечает по данным каталога.
+- Светлая и тёмная темы, вёрстка под телефон.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Стек: React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Cloudflare Workers.
 
-## Expanding the Oxlint configuration
+## Запуск
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Консультант использует удалённую модель, поэтому для `npm run dev` нужен вход в аккаунт Cloudflare.
+
+Названия, имя автора, цены и этапы меняются в одном файле: `src/data/products.ts`.
+
+## Выбор дизайн-системы
+
+**Выбрана shadcn/ui.**
+
+| Вариант | Плюсы | Минусы для этого проекта |
+|---|---|---|
+| **shadcn/ui** | Код компонентов лежит в проекте; тема задаётся CSS-переменными; диалоги и списки на Radix с доступностью из коробки | Компоненты обновляются и поддерживаются вручную |
+| Material UI | Много готовых компонентов | Узнаваемый стиль Google, его труднее увести в фэнтези; уже пробовали и заменили |
+| Ant Design | Силён в таблицах и формах | Рассчитан на админки и деловые интерфейсы |
+| Mantine, Chakra UI | Удобные и гибкие | Пришлось бы переписывать все компоненты без заметной выгоды |
+
+Характер сайта задаёт не библиотека, а тема:
+
+- **Цвета:** пергамент, чернильный фиолетовый и старое золото в светлой теме; ночное небо и свет свечи в тёмной.
+- **Шрифты:** Cormorant Garamond для заголовков (книжный, с кириллицей), Inter для текста.
+- **Обложка:** своя временная, нарисованная в SVG, без стоковых фотографий.
+- **Честность:** никаких выдуманных рейтингов, отзывов, цен и сюжета.
+
+## Переписка с Claude
+
+Мои сообщения приведены дословно, ответы Claude — в сокращении.
+
+**Я:** привяжи репо к папке https://github.com/bespergenova-spec/react_vite.git
+
+**Claude:** Репозиторий уже привязан. Локальная копия отстаёт на 8 коммитов. Подтянуть?
+
+**Я:** Да, подтянуть
+
+**Claude:** Папка обновлена, зависимости установлены, сборка проходит.
+
+**Я:**
+
+> Сделай ДЗ:
+> 1) привести ваш проект или интернет магазин к идеальному на ваш взгляд внешнему виду.
+> 2) обсудить с Claude выбор дизайн системы
+> 3) прислать ссылку на GitHub и переписку с Claude (можно положить в readme проекта)
+>
+> Мой проект сейчас состоит из выдуманных продуктов. Я пишу книгу сейчас, на фэнтези тему. Названия еще нет. Сделай онлайн магазин мои книг. Укажи что старт продаж скоро.
+> Дизайн система shad cn уже есть, обсуди здесь в чате и положи нашу переписку в readme
+
+**Claude:** Предлагаю остаться на shadcn/ui и менять тему, а не библиотеку (сравнение выше). Сделал первый вариант «ночь и золото». Другие возможные настроения: «лес и мох» (глубокий зелёный и пергамент) или «пепел и вино» (тёмное фэнтези: графит и бордо). Выдуманные товары заменил на одну книгу в двух форматах, без цен и сюжета, потому что их пока нет.
+
+**Я:** Сначала поправить
+
+**Claude:** Что поправить: настроение, имя автора, название лавки, форматы или тексты?
+
+**Я:**
+
+> Автор книги - Балнур Есперген
+> Название магазина - Книжная лавка Балнур
+> Формат - электронная
+> Настроение - оставляй
+
+**Claude:** Готово: имя автора стоит на сайте и на обложке, лавка называется «Книжная лавка Балнур», осталась только электронная книга. Тема «ночь и золото» без изменений.
+
+## Итоговое решение
+
+shadcn/ui, тема «ночь и золото», одна электронная книга, старт продаж скоро.

@@ -1,77 +1,68 @@
-import { createContext, useContext, useReducer, type ReactNode } from 'react'
-import type { CartItem, Product } from '../types'
+import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
+import { products } from '../data/products'
+import type { Product } from '../types'
 
 type Action =
   | { type: 'ADD'; product: Product }
   | { type: 'REMOVE'; id: string }
-  | { type: 'SET_QTY'; id: string; qty: number }
   | { type: 'CLEAR' }
 
-interface CartState {
-  items: CartItem[]
+type CartContextValue = {
+  items: Product[]
   isOpen: boolean
-}
-
-type CartContextValue = CartState & {
   add: (product: Product) => void
   remove: (id: string) => void
-  setQty: (id: string, qty: number) => void
   clear: () => void
   toggleCart: () => void
-  total: number
   count: number
 }
 
+const STORAGE_KEY = 'cart'
+
 const CartContext = createContext<CartContextValue | null>(null)
 
-function reducer(state: CartState, action: Action): CartState {
+/** Электронная книга нужна в одном экземпляре, поэтому количества нет. */
+function reducer(items: Product[], action: Action): Product[] {
   switch (action.type) {
-    case 'ADD': {
-      const existing = state.items.find(i => i.product.id === action.product.id)
-      if (existing) {
-        return {
-          ...state,
-          items: state.items.map(i =>
-            i.product.id === action.product.id ? { ...i, quantity: i.quantity + 1 } : i,
-          ),
-        }
-      }
-      return { ...state, items: [...state.items, { product: action.product, quantity: 1 }] }
-    }
+    case 'ADD':
+      return items.some(p => p.id === action.product.id) ? items : [...items, action.product]
     case 'REMOVE':
-      return { ...state, items: state.items.filter(i => i.product.id !== action.id) }
-    case 'SET_QTY':
-      return {
-        ...state,
-        items: state.items.map(i =>
-          i.product.id === action.id ? { ...i, quantity: Math.max(1, action.qty) } : i,
-        ),
-      }
+      return items.filter(p => p.id !== action.id)
     case 'CLEAR':
-      return { ...state, items: [] }
-    default:
-      return state
+      return []
+  }
+}
+
+/** В хранилище лежат только id, сами товары берутся из каталога. */
+function loadItems(): Product[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    if (!Array.isArray(saved)) return []
+    return products.filter(p => saved.includes(p.id))
+  } catch {
+    return []
   }
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { items: [], isOpen: false })
-  const [isOpen, setIsOpen] = useReducer((s: boolean) => !s, false)
+  const [items, dispatch] = useReducer(reducer, undefined, loadItems)
+  const [isOpen, setIsOpen] = useState(false)
 
-  const total = state.items.reduce((sum, i) => sum + i.product.price * i.quantity, 0)
-  const count = state.items.reduce((sum, i) => sum + i.quantity, 0)
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items.map(p => p.id)))
+  }, [items])
+
+  const count = items.length
 
   return (
     <CartContext.Provider
       value={{
-        items: state.items,
+        items,
         isOpen,
         add: p => dispatch({ type: 'ADD', product: p }),
         remove: id => dispatch({ type: 'REMOVE', id }),
-        setQty: (id, qty) => dispatch({ type: 'SET_QTY', id, qty }),
         clear: () => dispatch({ type: 'CLEAR' }),
-        toggleCart: setIsOpen,
-        total,
+        toggleCart: () => setIsOpen(open => !open),
         count,
       }}
     >

@@ -1,143 +1,98 @@
 import { Link } from 'react-router-dom'
-import { products } from '../data/products'
-import ProductCard from '../components/ProductCard'
+import { ChevronDown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
+import { cn } from '@/lib/utils'
+import BookCover from '../components/BookCover'
+import ProductCard from '../components/ProductCard'
+import { book, products, stages } from '../data/products'
 
-const featured = products.filter(p => p.badge).slice(0, 4)
-const newest = [...products].reverse().slice(0, 4)
-
-const categories = [
-  { id: 'book', label: 'Книги', count: '2 400+', note: 'Бестселлеры и классика' },
-  { id: 'course', label: 'Курсы', count: '380+', note: 'Онлайн-обучение' },
-  { id: 'training', label: 'Тренинги', count: '120+', note: 'Живые программы' },
-]
-
-const stats = [
-  { n: '2 400+', l: 'Книг' },
-  { n: '380+', l: 'Курсов' },
-  { n: '95K+', l: 'Клиентов' },
+const faq = [
+  {
+    q: 'Когда можно будет купить книгу?',
+    a: 'Старт продаж скоро. Точная дата появится на этой странице, когда будет известна.',
+  },
+  {
+    q: 'Как называется книга?',
+    a: 'Названия пока нет: рукопись ещё в работе. Как только оно появится, обложка и аннотация обновятся.',
+  },
+  {
+    q: 'Сколько она будет стоить?',
+    a: 'Цены ещё не объявлены. Они появятся вместе с открытием продаж.',
+  },
+  {
+    q: 'Можно ли оформить заказ уже сейчас?',
+    a: 'Пока нет. Книгу можно добавить в корзину: она сохранится в этом браузере, а оформление откроется со стартом продаж.',
+  },
 ]
 
 export default function Home() {
   return (
     <main id="main">
-      {/* Hero */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
-        <div className="mb-8 flex items-center gap-4 border-b pb-5">
-          <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Книги · Курсы · Тренинги</span>
-          <Badge>Скидки до 40%</Badge>
-        </div>
-
-        <div className="grid items-end gap-8 md:grid-cols-2 md:gap-16">
-          <h1 className="text-[clamp(3rem,10vw,6.5rem)] font-black leading-[0.95] tracking-tight">
-            Знания, <br />которые <br />меняют <br />людей
-          </h1>
-
-          <div className="flex flex-col gap-6">
-            <p className="leading-relaxed text-muted-foreground sm:text-lg">
-              Всё для профессионального роста — от бестселлеров до интенсивных живых тренингов.
-            </p>
+      <section className="hero-sky border-b">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 md:grid-cols-[1.4fr_1fr] md:gap-16">
+          <div className="flex flex-col items-start gap-6">
+            <Badge className="px-3 py-1">{book.salesNote}</Badge>
+            <h1 className="font-heading text-5xl font-semibold leading-[1.05] text-balance sm:text-6xl lg:text-7xl">
+              Новый <span className="whitespace-nowrap">фэнтези-мир</span> уже <span className="text-gold">на кончике пера</span>
+            </h1>
+            <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">{book.annotation}</p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link to="/catalog">Смотреть каталог →</Link>
+                <Link to="/catalog">Посмотреть книгу</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/catalog?cat=course">Курсы со скидкой</Link>
+                <Link to="/#path">Как идёт работа</Link>
               </Button>
             </div>
-            <Separator />
-            <div className="flex gap-6 sm:gap-10">
-              {stats.map(s => (
-                <div key={s.l}>
-                  <p className="text-2xl font-bold">{s.n}</p>
-                  <p className="text-xs text-muted-foreground">{s.l}</p>
-                </div>
-              ))}
-            </div>
           </div>
+
+          <BookCover className="mx-auto max-w-64 md:max-w-80 md:rotate-2" />
         </div>
       </section>
 
-      {/* Categories */}
-      <Separator />
-      <section className="mx-auto grid max-w-7xl sm:grid-cols-3">
-        {categories.map((cat, i) => (
-          <Link
-            key={cat.id}
-            to={`/catalog?cat=${cat.id}`}
-            className={`flex items-center justify-between px-6 py-6 transition-colors hover:bg-accent sm:py-10 ${
-              i < 2 ? 'border-b sm:border-b-0 sm:border-r' : ''
-            }`}
-          >
-            <div>
-              <p className="text-xl font-bold">{cat.label}</p>
-              <p className="text-xs text-muted-foreground">{cat.note}</p>
-            </div>
-            <span className="ml-4 shrink-0 text-sm text-muted-foreground">{cat.count} →</span>
-          </Link>
-        ))}
-      </section>
-      <Separator />
-
-      {/* Featured */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mb-6 flex items-baseline justify-between">
-          <h2 className="text-3xl font-bold">Хиты продаж</h2>
-          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-            <Link to="/catalog">Все →</Link>
-          </Button>
-        </div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map(p => <ProductCard key={p.id} product={p} />)}
-        </ul>
+      <section id="path" aria-labelledby="path-title" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20">
+        <h2 id="path-title" className="font-heading mb-8 text-4xl font-semibold">Путь книги</h2>
+        <ol className="grid gap-6 sm:grid-cols-4">
+          {stages.map((stage, i) => (
+            <li
+              key={stage.title}
+              aria-current={stage.current ? 'step' : undefined}
+              className={cn('border-t-2 pt-4', stage.current && 'border-t-gold')}
+            >
+              <p className={cn('text-sm', stage.current ? 'font-semibold text-gold' : 'text-muted-foreground')}>
+                {stage.current ? 'Сейчас' : `Этап ${i + 1}`}
+              </p>
+              <p className="font-heading mt-1 text-2xl font-semibold">{stage.title}</p>
+              <p className="text-sm text-muted-foreground">{stage.note}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* Promo */}
-      <section className="border-y bg-card">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-10">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">Акция месяца</p>
-            <p className="mt-1 text-3xl font-bold">−30% на все курсы</p>
-            <p className="text-sm text-muted-foreground">До конца декабря 2024</p>
-          </div>
-          <Button asChild size="lg" className="shrink-0">
-            <Link to="/catalog?cat=course">Смотреть курсы →</Link>
-          </Button>
+      <section aria-labelledby="editions-title" className="border-y bg-secondary/40">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+          <h2 id="editions-title" className="font-heading mb-2 text-4xl font-semibold">Книга</h2>
+          <p className="mb-8 text-muted-foreground">Первая книга выйдет в электронном формате.</p>
+          <ul className="grid max-w-2xl gap-5">
+            {products.map(p => <ProductCard key={p.id} product={p} />)}
+          </ul>
         </div>
       </section>
 
-      {/* New arrivals */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mb-6 flex items-baseline justify-between">
-          <h2 className="text-3xl font-bold">Новинки</h2>
-          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-            <Link to="/catalog">Все →</Link>
-          </Button>
+      <section aria-labelledby="faq-title" className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
+        <h2 id="faq-title" className="font-heading mb-6 text-4xl font-semibold">Вопросы и ответы</h2>
+        <div className="border-t">
+          {faq.map(item => (
+            <details key={item.q} name="faq" className="group border-b">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="pb-4 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+            </details>
+          ))}
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {newest.map(p => <ProductCard key={p.id} product={p} />)}
-        </ul>
-      </section>
-
-      {/* Newsletter */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:pb-20">
-        <Card className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-10">
-          <div className="flex-1">
-            <p className="text-lg font-bold">Скидка 10% на первый заказ</p>
-            <p className="text-sm text-muted-foreground">Подпишитесь на рассылку и получите промокод</p>
-          </div>
-          <form
-            className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row"
-            onSubmit={e => e.preventDefault()}
-          >
-            <Input type="email" aria-label="Ваш email" autoComplete="email" placeholder="Ваш email" className="sm:w-56" />
-            <Button type="submit">Подписаться</Button>
-          </form>
-        </Card>
       </section>
     </main>
   )
