@@ -7,9 +7,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Textarea } from '@/components/ui/textarea'
 
 const MAX_QUESTION = 500
+const TIMEOUT_MS = 45_000
 
 const examples = [
-  'О чём будет книга?',
+  'Кто автор книги?',
   'В каком формате она выйдет?',
   'Когда начнутся продажи?',
 ]
@@ -17,7 +18,7 @@ const examples = [
 interface LogEntry {
   name: string
   arguments: Record<string, unknown>
-  count: number
+  count?: number
   error?: string
 }
 
@@ -44,6 +45,7 @@ export default function Consultant() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: text }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       })
       const data = await response.json().catch(() => null)
       if (!response.ok || !data || typeof data.answer !== 'string') {
@@ -51,8 +53,12 @@ export default function Consultant() {
       } else {
         setResult(data as ConsultantResult)
       }
-    } catch {
-      setError('Нет связи с консультантом. Проверьте подключение.')
+    } catch (cause) {
+      setError(
+        cause instanceof DOMException && cause.name === 'TimeoutError'
+          ? 'Консультант долго не отвечает. Спросите ещё раз.'
+          : 'Нет связи с консультантом. Проверьте подключение.',
+      )
     } finally {
       setLoading(false)
     }
@@ -81,7 +87,7 @@ export default function Consultant() {
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b px-5 py-4 text-left">
           <SheetTitle>Консультант</SheetTitle>
-          <SheetDescription>Спросите о книге, формате и старте продаж.</SheetDescription>
+          <SheetDescription>Спросите о книге, ценах, старте продаж и авторе.</SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -146,7 +152,9 @@ export default function Consultant() {
                           {entry.error ? (
                             <p className="mt-1 text-destructive">ошибка: {entry.error}</p>
                           ) : (
-                            <p className="mt-1 text-muted-foreground">товаров вернул код: {entry.count}</p>
+                            <p className="mt-1 text-muted-foreground">
+                              {entry.count === undefined ? 'код вернул сведения об авторе' : `товаров вернул код: ${entry.count}`}
+                            </p>
                           )}
                         </li>
                       ))}

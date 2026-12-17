@@ -1,4 +1,4 @@
-import { FORMATS, checkFindProductsArgs, findProducts } from './catalog.ts'
+import { CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo } from './catalog.ts'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it'
 export const MAX_QUESTION = 500
@@ -11,7 +11,8 @@ export interface AiBinding {
 export interface LogEntry {
   name: string
   arguments: Record<string, unknown>
-  count: number
+  /** сколько товаров вернул код; только у find_products */
+  count?: number
   error?: string
 }
 
@@ -33,10 +34,14 @@ type Message =
 
 const SYSTEM_PROMPT = [
   'Ты консультант интернет-магазина «Книжная лавка Балнур»: здесь будут продаваться фэнтези-книги автора по имени Балнур Есперген.',
-  'Сведения об изданиях, ценах и наличии бери ТОЛЬКО из результата функции find_products. Ничего не выдумывай: названия, сюжета, героев, даты выхода и цен пока нет.',
+  'Товары, цены и наличие бери ТОЛЬКО из результата функции find_products, сведения об авторе — ТОЛЬКО из get_author_info. Ничего не выдумывай: сюжета, героев и даты выхода пока нет.',
+  'Если find_products вернула 0 товаров, так и скажи: по этому запросу ничего не нашлось.',
+  'Если о чём-то в результате функции не сказано, отвечай, что этих сведений нет.',
+  'Пол автора нигде не указан: не пиши «он», «она», «его», «её» об авторе, говори «автор» или называй имя.',
   'Продажи ещё не начались: говори, что старт продаж скоро, и не предлагай оплатить или оформить заказ.',
-  'Для приветствий и общих вопросов функцию не вызывай.',
-  'ВАЖНО: на любой вопрос о книге, форматах, ценах, наличии или подарке твой первый шаг — вызвать find_products. Если формат не назван, вызывай функцию с пустыми аргументами {}.',
+  'Для приветствий и благодарностей функции не вызывай.',
+  'ВАЖНО: на любой вопрос о товаре, книге, форматах, ценах, наличии или подарке твой первый шаг — вызвать find_products. Фильтр передавай, только если покупатель его назвал, иначе вызывай с пустыми аргументами {}.',
+  'На вопрос об авторе вызывай get_author_info. Если спрашивают и об авторе, и о товаре, вызови обе функции.',
   'Книга выйдет только в электронном формате (ebook). Бумажной и аудиоверсии в планах магазина нет.',
   'Отвечай по-русски, кратко и дружелюбно.',
   'Пиши обычным текстом без markdown: без звёздочек, подчёркиваний и зачёркивания. Список оформляй строками, начинающимися с тире.',
@@ -56,17 +61,30 @@ const TOOLS = [
     function: {
       name: 'find_products',
       description:
-        'Ищет издания в каталоге магазина. Вызывай всегда, когда покупатель спрашивает о книге, форматах, ценах, наличии или подарке. Не вызывай для приветствий. Фильтр необязателен: без него вернёт все издания',
+        'Ищет товары в каталоге магазина. Вызывай всегда, когда покупатель спрашивает о товарах, ценах, наличии или подарке. Не вызывай для приветствий. Оба фильтра необязательны: без них вернёт весь каталог',
       parameters: {
         type: 'object',
         properties: {
-          format: {
+          category: {
             type: 'string',
-            enum: [...FORMATS],
-            description: 'Формат: ebook — электронная книга',
+            enum: [...CATEGORIES],
+            description: 'Категория: ebook — электронные книги',
+          },
+          max_price: {
+            type: 'number',
+            description: 'Максимальная цена в рублях',
           },
         },
       },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_author_info',
+      description:
+        'Возвращает сведения об авторе книг лавки: имя, над чем идёт работа и на каком этапе рукопись. Вызывай, когда покупатель спрашивает об авторе: кто написал книгу, что известно об авторе, что пишется сейчас. Не вызывай для приветствий и для вопросов только о ценах, форматах, наличии или подарке — для них есть find_products. Аргументов нет',
+      parameters: { type: 'object', properties: {} },
     },
   },
 ]
@@ -101,7 +119,7 @@ function runToolCall(call: { name: string; arguments: unknown }): {
 
   if (!parsed.ok) {
     return {
-      entry: { name: call.name, arguments: {}, count: 0, error: 'аргументы не читаются как JSON, заменены на {}' },
+      entry: { name: call.name, arguments: {}, error: 'аргументы не читаются как JSON, заменены на {}' },
       sentArguments: '{}',
       content: toolResult({
         error: 'Аргументы не читаются как JSON и были заменены на {}. Повтори вызов с корректным JSON-объектом.',
@@ -111,18 +129,26 @@ function runToolCall(call: { name: string; arguments: unknown }): {
 
   const sentArguments = JSON.stringify(parsed.value)
 
+  if (call.name === 'get_author_info') {
+    return {
+      entry: { name: call.name, arguments: parsed.value },
+      sentArguments,
+      content: toolResult(getAuthorInfo()),
+    }
+  }
+
   if (call.name !== 'find_products') {
     return {
-      entry: { name: call.name, arguments: parsed.value, count: 0, error: 'неизвестная функция' },
+      entry: { name: call.name, arguments: parsed.value, error: 'неизвестная функция' },
       sentArguments,
-      content: toolResult({ error: `Неизвестная функция ${call.name}. Доступна только find_products.` }),
+      content: toolResult({ error: `Неизвестная функция ${call.name}. Доступны find_products и get_author_info.` }),
     }
   }
 
   const checked = checkFindProductsArgs(parsed.value)
   if (!checked.ok) {
     return {
-      entry: { name: call.name, arguments: parsed.value, count: 0, error: checked.error },
+      entry: { name: call.name, arguments: parsed.value, error: checked.error },
       sentArguments,
       content: toolResult({ error: checked.error }),
     }
@@ -130,7 +156,7 @@ function runToolCall(call: { name: string; arguments: unknown }): {
 
   const products = findProducts(checked.args)
   return {
-    entry: { name: call.name, arguments: checked.args as Record<string, unknown>, count: products.length },
+    entry: { name: call.name, arguments: parsed.value, count: products.length },
     sentArguments,
     content: toolResult({ count: products.length, products }),
   }
