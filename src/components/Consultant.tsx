@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
+import OrderDraftCard, { type OrderDraft } from '@/components/OrderDraftCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -19,12 +20,14 @@ interface LogEntry {
   name: string
   arguments: Record<string, unknown>
   count?: number
+  note?: string
   error?: string
 }
 
 interface ConsultantResult {
   answer: string
   log: LogEntry[]
+  draft?: OrderDraft
 }
 
 export default function Consultant() {
@@ -32,6 +35,7 @@ export default function Consultant() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<ConsultantResult | null>(null)
   const [error, setError] = useState('')
+  const [runId, setRunId] = useState(0)
 
   const trimmed = question.trim()
 
@@ -52,6 +56,7 @@ export default function Consultant() {
         setError(data?.error ?? 'Не удалось получить ответ. Попробуйте позже.')
       } else {
         setResult(data as ConsultantResult)
+        setRunId(id => id + 1)
       }
     } catch (cause) {
       setError(
@@ -87,7 +92,7 @@ export default function Consultant() {
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b px-5 py-4 text-left">
           <SheetTitle>Консультант</SheetTitle>
-          <SheetDescription>Спросите о книге, ценах, старте продаж и авторе.</SheetDescription>
+          <SheetDescription>Спросите о книге, ценах, старте продаж и авторе или закажите книгу.</SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -137,6 +142,8 @@ export default function Consultant() {
                   <p className="whitespace-pre-wrap text-sm leading-relaxed">{result.answer}</p>
                 </Card>
 
+                {result.draft && <OrderDraftCard key={runId} draft={result.draft} />}
+
                 <section aria-label="Журнал вызова функции">
                   <Separator className="mb-3" />
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Журнал</h3>
@@ -153,7 +160,7 @@ export default function Consultant() {
                             <p className="mt-1 text-destructive">ошибка: {entry.error}</p>
                           ) : (
                             <p className="mt-1 text-muted-foreground">
-                              {entry.count === undefined ? 'код вернул сведения об авторе' : `товаров вернул код: ${entry.count}`}
+                              {entry.note ?? (entry.count === undefined ? 'код вернул сведения об авторе' : `товаров вернул код: ${entry.count}`)}
                             </p>
                           )}
                         </li>

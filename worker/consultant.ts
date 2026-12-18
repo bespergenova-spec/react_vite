@@ -1,4 +1,4 @@
-import { CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo } from './catalog.ts'
+import { buildDraft, CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo, MAX_QUANTITY, type OrderDraft } from './catalog.ts'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it'
 export const MAX_QUESTION = 500
@@ -13,12 +13,16 @@ export interface LogEntry {
   arguments: Record<string, unknown>
   /** сколько товаров вернул код; только у find_products */
   count?: number
+  /** короткий итог вызова, если он не сводится к числу товаров */
+  note?: string
   error?: string
 }
 
 export interface ConsultantResult {
   answer: string
   log: LogEntry[]
+  /** черновик заказа, если модель вызвала prepare_order; сам заказ не создан */
+  draft?: OrderDraft
 }
 
 interface ToolCall {
@@ -38,7 +42,10 @@ const SYSTEM_PROMPT = [
   'Если find_products вернула 0 товаров, так и скажи: по этому запросу ничего не нашлось.',
   'Если о чём-то в результате функции не сказано, отвечай, что этих сведений нет.',
   'Пол автора нигде не указан: не пиши «он», «она», «его», «её» об авторе, говори «автор» или называй имя.',
-  'Продажи ещё не начались: говори, что старт продаж скоро, и не предлагай оплатить или оформить заказ.',
+  'Продажи ещё не начались: говори, что старт продаж скоро, а заказ сейчас — предзаказ. Оплату не предлагай.',
+  'Когда покупатель хочет заказать или купить, вызови prepare_order: название товара и количество. Цены и сумму не передавай и не считай сам — их считает код. Если покупатель не назвал книгу, сначала вызови find_products и возьми название оттуда (товар в каталоге один — не переспрашивай название). Если количество не названо, считай, что 1.',
+  'Ты только готовишь черновик. Кнопки «Подтвердить» и «Отменить» покупатель нажимает сам, на сайте под твоим ответом; функции подтверждения у тебя нет. Никогда не говори, что заказ оформлен, принят, создан или оплачен. Скажи, что черновик готов, и попроси проверить его и нажать «Подтвердить».',
+  'Если prepare_order вернула ошибку, объясни причину и предложи исправить. Если в черновике цена не объявлена, так и скажи: сумма появится, когда цену назовут. Имя и телефон не спрашивай.',
   'Для приветствий и благодарностей функции не вызывай.',
   'ВАЖНО: на любой вопрос о товаре, книге, форматах, ценах, наличии или подарке твой первый шаг — вызвать find_products. Фильтр передавай, только если покупатель его назвал, иначе вызывай с пустыми аргументами {}.',
   'На вопрос об авторе вызывай get_author_info. Если спрашивают и об авторе, и о товаре, вызови обе функции.',
@@ -81,6 +88,32 @@ const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'prepare_order',
+      description:
+        'Готовит черновик заказа, но не оформляет его. Вызывай, когда покупатель хочет заказать или купить товары. Передай список товаров: название и количество. Цены и сумму не передавай — их считает магазин. Возвращает только черновик: заказ создаётся лишь после того, как покупатель нажмёт «Подтвердить» на сайте.',
+      parameters: {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            description: 'Список товаров заказа',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string', description: 'Название товара, как в каталоге' },
+                quantity: { type: 'integer', minimum: 1, maximum: MAX_QUANTITY, description: `Количество, целое число от 1 до ${MAX_QUANTITY}` },
+              },
+              required: ['name', 'quantity'],
+            },
+          },
+        },
+        required: ['items'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'get_author_info',
       description:
         'Возвращает сведения об авторе книг лавки: имя, над чем идёт работа и на каком этапе рукопись. Вызывай, когда покупатель спрашивает об авторе: кто написал книгу, что известно об авторе, что пишется сейчас. Не вызывай для приветствий и для вопросов только о ценах, форматах, наличии или подарке — для них есть find_products. Аргументов нет',
@@ -114,6 +147,7 @@ function runToolCall(call: { name: string; arguments: unknown }): {
   entry: LogEntry
   sentArguments: string
   content: string
+  draft?: OrderDraft
 } {
   const parsed = parseArguments(call.arguments)
 
@@ -137,11 +171,38 @@ function runToolCall(call: { name: string; arguments: unknown }): {
     }
   }
 
+  if (call.name === 'prepare_order') {
+    const checked = buildDraft(parsed.value.items)
+    if (!checked.ok) {
+      return {
+        entry: { name: call.name, arguments: parsed.value, error: checked.error },
+        sentArguments,
+        content: toolResult({ error: checked.error, draft_created: false }),
+      }
+    }
+    const { draft } = checked
+    return {
+      entry: {
+        name: call.name,
+        arguments: parsed.value,
+        note: `черновик: позиций ${draft.items.length}, штук ${draft.total_quantity}, сумма: ${draft.total_label}`,
+      },
+      sentArguments,
+      draft,
+      content: toolResult({
+        draft_created: true,
+        order_created: false,
+        draft,
+        note: 'Это только черновик, заказ НЕ оформлен. Покупатель увидит карточку и сам нажмёт «Подтвердить» или «Отменить».',
+      }),
+    }
+  }
+
   if (call.name !== 'find_products') {
     return {
       entry: { name: call.name, arguments: parsed.value, error: 'неизвестная функция' },
       sentArguments,
-      content: toolResult({ error: `Неизвестная функция ${call.name}. Доступны find_products и get_author_info.` }),
+      content: toolResult({ error: `Неизвестная функция ${call.name}. Доступны find_products, get_author_info и prepare_order.` }),
     }
   }
 
@@ -180,6 +241,7 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
     { role: 'user', content: question },
   ]
   const log: LogEntry[] = []
+  let draft: OrderDraft | undefined
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const lastRound = round === MAX_ROUNDS - 1
@@ -196,7 +258,11 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
     const text = typeof message.content === 'string' ? message.content.trim() : ''
 
     if (rawCalls.length === 0) {
-      return { answer: toPlainText(text) || 'Не удалось получить ответ. Попробуйте переформулировать вопрос.', log }
+      return {
+        answer: toPlainText(text) || 'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
+        log,
+        ...(draft ? { draft } : {}),
+      }
     }
 
     const sentCalls: ToolCall[] = []
@@ -207,6 +273,7 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
       const name = typeof raw.function?.name === 'string' ? raw.function.name : 'unknown'
       const result = runToolCall({ name, arguments: raw.function?.arguments })
       log.push(result.entry)
+      if (result.draft) draft = result.draft
       sentCalls.push({ id, type: 'function', function: { name, arguments: result.sentArguments } })
       toolMessages.push({ role: 'tool', tool_call_id: id, content: result.content })
     })
@@ -214,5 +281,9 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
     messages.push({ role: 'assistant', content: text || null, tool_calls: sentCalls }, ...toolMessages)
   }
 
-  return { answer: 'Не удалось получить ответ. Попробуйте переформулировать вопрос.', log }
+  return {
+    answer: 'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
+    log,
+    ...(draft ? { draft } : {}),
+  }
 }
