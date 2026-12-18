@@ -79,6 +79,8 @@ export function getAuthorInfo() {
 // ---------- Заказ: черновик и подтверждение ----------
 
 export const MAX_QUANTITY = 20
+/** Правило лавки: предзаказ ограничен тиражом, в одни руки — не больше 5 штук за заказ. */
+export const MAX_PER_ORDER = 5
 
 export interface DraftLine {
   id: string
@@ -164,6 +166,12 @@ export function buildDraft(rawItems: unknown, catalog: readonly Product[] = prod
   })
 
   const totalQuantity = items.reduce((sum, line) => sum + line.quantity, 0)
+  if (totalQuantity > MAX_PER_ORDER) {
+    return {
+      ok: false,
+      error: `Правило лавки: в одном заказе не больше ${MAX_PER_ORDER} штук, а запрошено ${totalQuantity}.`,
+    }
+  }
   const total = items.some(line => line.line_total === null)
     ? null
     : items.reduce((sum, line) => sum + (line.line_total ?? 0), 0)

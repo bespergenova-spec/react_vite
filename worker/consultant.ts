@@ -1,4 +1,4 @@
-import { buildDraft, CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo, MAX_QUANTITY, type OrderDraft } from './catalog.ts'
+import { buildDraft, CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo, MAX_PER_ORDER, type OrderDraft } from './catalog.ts'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it'
 export const MAX_QUESTION = 500
@@ -45,6 +45,7 @@ const SYSTEM_PROMPT = [
   'Продажи ещё не начались: говори, что старт продаж скоро, а заказ сейчас — предзаказ. Оплату не предлагай.',
   'Когда покупатель хочет заказать или купить, вызови prepare_order: название товара и количество. Цены и сумму не передавай и не считай сам — их считает код. Если покупатель не назвал книгу, сначала вызови find_products и возьми название оттуда (товар в каталоге один — не переспрашивай название). Если количество не названо, считай, что 1.',
   'Ты только готовишь черновик. Кнопки «Подтвердить» и «Отменить» покупатель нажимает сам, на сайте под твоим ответом; функции подтверждения у тебя нет. Никогда не говори, что заказ оформлен, принят, создан или оплачен. Скажи, что черновик готов, и попроси проверить его и нажать «Подтвердить».',
+  `Правило лавки: в одном заказе не больше ${MAX_PER_ORDER} штук. Если покупатель просит больше, не вызывай функцию и объясни правило; называй только число ${MAX_PER_ORDER}, других лимитов не упоминай.`,
   'Если prepare_order вернула ошибку, объясни причину и предложи исправить. Если в черновике цена не объявлена, так и скажи: сумма появится, когда цену назовут. Имя и телефон не спрашивай.',
   'Для приветствий и благодарностей функции не вызывай.',
   'ВАЖНО: на любой вопрос о товаре, книге, форматах, ценах, наличии или подарке твой первый шаг — вызвать find_products. Фильтр передавай, только если покупатель его назвал, иначе вызывай с пустыми аргументами {}.',
@@ -101,7 +102,7 @@ const TOOLS = [
               type: 'object',
               properties: {
                 name: { type: 'string', description: 'Название товара, как в каталоге' },
-                quantity: { type: 'integer', minimum: 1, maximum: MAX_QUANTITY, description: `Количество, целое число от 1 до ${MAX_QUANTITY}` },
+                quantity: { type: 'integer', minimum: 1, maximum: MAX_PER_ORDER, description: `Количество, целое число от 1; в одном заказе всего не больше ${MAX_PER_ORDER} штук` },
               },
               required: ['name', 'quantity'],
             },
@@ -177,7 +178,7 @@ function runToolCall(call: { name: string; arguments: unknown }): {
       return {
         entry: { name: call.name, arguments: parsed.value, error: checked.error },
         sentArguments,
-        content: toolResult({ error: checked.error, draft_created: false }),
+        content: toolResult({ error: checked.error, draft_created: false, hint: 'Объясни причину покупателю и предложи исправить заказ.' }),
       }
     }
     const { draft } = checked
