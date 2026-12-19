@@ -1,8 +1,6 @@
-import { buildDraft, newOrderNumber } from './catalog.ts'
 import { MAX_QUESTION, runConsultant, type AiBinding } from './consultant.ts'
 import { readMemory } from './history.ts'
 
-const MAX_BODY_CHARS = 4000
 // Вместе с вопросом приходят до 10 прошлых сообщений.
 const MAX_CHAT_BODY_CHARS = 48_000
 
@@ -41,32 +39,10 @@ async function handleConsultant(request: Request, env: Env): Promise<Response> {
   }
 }
 
-// Подтверждение заказа: модель сюда не доходит, запрос шлёт только кнопка на сайте.
-// Клиент присылает названия и количества; товары и сумму сервер проверяет и считает заново.
-async function handleOrderConfirm(request: Request): Promise<Response> {
-  if (request.method !== 'POST') return json({ error: 'Метод не поддерживается' }, 405)
-
-  const text = await request.text()
-  if (text.length > MAX_BODY_CHARS) return json({ error: 'Слишком большой запрос' }, 413)
-
-  let body: unknown
-  try {
-    body = JSON.parse(text)
-  } catch {
-    return json({ error: 'Запрос должен быть JSON' }, 400)
-  }
-
-  const checked = buildDraft((body as { items?: unknown } | null)?.items)
-  if (!checked.ok) return json({ error: checked.error }, 400)
-
-  return json({ order_number: newOrderNumber(), draft: checked.draft })
-}
-
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/consultant') return handleConsultant(request, env)
-    if (pathname === '/api/order/confirm') return handleOrderConfirm(request)
     return json({ error: 'Не найдено' }, 404)
   },
 } satisfies ExportedHandler<Env>

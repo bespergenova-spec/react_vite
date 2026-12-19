@@ -6,7 +6,7 @@ import { products } from '../src/data/products.ts'
 export const HISTORY_LIMIT = 10
 const MAX_HISTORY_CONTENT = 2000
 
-export type DraftState = 'open' | 'confirmed' | 'cancelled'
+export type DraftState = 'open' | 'added' | 'cancelled'
 
 export interface HistoryMessage {
   role: 'user' | 'assistant'
@@ -41,9 +41,9 @@ function shownTitles(value: unknown): string[] {
 }
 
 const DRAFT_STATES: Record<DraftState, string> = {
-  open: 'ещё не подтверждён',
-  confirmed: 'покупатель подтвердил его кнопкой',
-  cancelled: 'покупатель отменил его кнопкой',
+  open: 'ещё не добавлена в корзину',
+  added: 'покупатель добавил её в корзину кнопкой',
+  cancelled: 'покупатель отменил её кнопкой',
 }
 
 function draftNote(value: unknown): string | undefined {
@@ -51,16 +51,13 @@ function draftNote(value: unknown): string | undefined {
   if (!draft || !Array.isArray(draft.items)) return undefined
 
   const lines = draft.items.slice(0, 20).flatMap(item => {
-    const { name, quantity } = (item ?? {}) as { name?: unknown; quantity?: unknown }
-    const title = catalogTitle(name)
-    return title && typeof quantity === 'number' && Number.isInteger(quantity) && quantity > 0
-      ? [`«${title}» — ${quantity} шт.`]
-      : []
+    const title = catalogTitle((item as { name?: unknown } | null)?.name)
+    return title ? [`«${title}»`] : []
   })
   if (lines.length === 0) return undefined
 
   const state = DRAFT_STATES[draft.state as DraftState] ?? DRAFT_STATES.open
-  return `Последний черновик (${state}): ${lines.join('; ')}.`
+  return `Последняя подборка для корзины (${state}): ${lines.join('; ')}.`
 }
 
 /** Берёт из присланной переписки последние сообщения и собирает пометку о товарах. */

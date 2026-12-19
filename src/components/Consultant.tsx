@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, RotateCcw, Sparkles } from 'lucide-react'
-import OrderDraftCard, { type DraftStatus, type OrderDraft } from '@/components/OrderDraftCard'
+import CartDraftCard, { type CartDraft, type DraftStatus } from '@/components/CartDraftCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -28,7 +28,7 @@ interface LogEntry {
 interface ConsultantResult {
   answer: string
   log: LogEntry[]
-  draft?: OrderDraft
+  draft?: CartDraft
   shown?: string[]
 }
 
@@ -40,14 +40,14 @@ function toHistory(message: ChatMessage) {
   if (message.role === 'user') return { role: message.role, content: message.text }
 
   const { result, draftStatus } = message
-  const state = draftStatus.kind === 'done' ? 'confirmed' : draftStatus.kind === 'cancelled' ? 'cancelled' : 'open'
+  const state = draftStatus === 'draft' ? 'open' : draftStatus
   return {
     role: message.role,
     content: result.answer.slice(0, 2000),
     shown: result.shown,
     draft: result.draft && {
       state,
-      items: result.draft.items.map(line => ({ name: line.title, quantity: line.quantity })),
+      items: result.draft.items.map(line => ({ name: line.title })),
     },
   }
 }
@@ -119,7 +119,7 @@ export default function Consultant() {
         setMessages(prev => [
           ...prev,
           { role: 'user', text: text.trim() },
-          { role: 'assistant', result: data as ConsultantResult, draftStatus: { kind: 'draft' } },
+          { role: 'assistant', result: data as ConsultantResult, draftStatus: 'draft' },
         ])
       }
     } catch (cause) {
@@ -166,7 +166,7 @@ export default function Consultant() {
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b px-5 py-4 text-left">
           <SheetTitle>Консультант</SheetTitle>
-          <SheetDescription>Спросите о книге, ценах, старте продаж и авторе или закажите книгу.</SheetDescription>
+          <SheetDescription>Спросите о книге, ценах, старте продаж и авторе или соберите корзину.</SheetDescription>
           <Button
             type="button"
             variant="outline"
@@ -210,7 +210,7 @@ export default function Consultant() {
                     <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.result.answer}</p>
                   </Card>
                   {message.result.draft && (
-                    <OrderDraftCard
+                    <CartDraftCard
                       draft={message.result.draft}
                       status={message.draftStatus}
                       onStatusChange={status => setDraftStatus(index, status)}
