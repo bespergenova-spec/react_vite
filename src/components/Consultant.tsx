@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, RotateCcw, Sparkles } from 'lucide-react'
 import CartDraftCard, { type CartDraft, type DraftStatus } from '@/components/CartDraftCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { formatLabels, formatPrice, products } from '../data/products'
 
 const MAX_QUESTION = 500
 const TIMEOUT_MS = 45_000
 // Сколько последних сообщений уходит консультанту; сервер режет так же.
 const HISTORY_LIMIT = 10
+// Переписка лежит в браузере покупателя, пока не нажат «Новый разговор».
+const STORAGE_KEY = 'consultant-chat'
 
 const examples = [
   'Кто автор книги?',
@@ -52,6 +55,35 @@ function toHistory(message: ChatMessage) {
   }
 }
 
+/** Цены в сохранённой подборке могли устареть, поэтому берём их из каталога заново. */
+function refreshDraft(draft: CartDraft): CartDraft | undefined {
+  const found = draft.items.flatMap(line => products.filter(p => p.id === line.id))
+  // Книги больше нет в каталоге: такую подборку не показываем.
+  if (found.length === 0 || found.length !== draft.items.length) return undefined
+
+  const total = found.some(p => p.price === null) ? null : found.reduce((sum, p) => sum + (p.price ?? 0), 0)
+  return {
+    items: found.map(p => ({ id: p.id, title: p.title, format: formatLabels[p.format], price_label: formatPrice(p.price) })),
+    total,
+    total_label: formatPrice(total),
+  }
+}
+
+function loadChat(): { messages: ChatMessage[]; question: string } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    const messages = (saved.messages as ChatMessage[]).map(message => {
+      if (message.role === 'user') return message
+      const { draft } = message.result
+      return { ...message, result: { ...message.result, draft: draft && refreshDraft(draft) } }
+    })
+    return { messages, question: String(saved.question ?? '') }
+  } catch {
+    // Ничего не сохранено или запись повреждена: начинаем с чистого разговора.
+    return { messages: [], question: '' }
+  }
+}
+
 function CallLog({ log }: { log: LogEntry[] }) {
   return (
     <section aria-label="Журнал вызова функции" className="text-xs">
@@ -81,9 +113,10 @@ function CallLog({ log }: { log: LogEntry[] }) {
 }
 
 export default function Consultant() {
-  const [question, setQuestion] = useState('')
+  const [saved] = useState(loadChat)
+  const [question, setQuestion] = useState(saved.question)
   const [pending, setPending] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>(saved.messages)
   const [error, setError] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -94,6 +127,21 @@ export default function Consultant() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [messages.length, pending, error])
+
+  // Панель при закрытии удаляется из страницы: открываясь, показываем конец переписки.
+  const scrollToEnd = useCallback((list: HTMLDivElement | null) => {
+    if (list) list.scrollTop = list.scrollHeight
+  }, [])
+
+  // Вопрос без ответа тоже сохраняем: если страницу выгрузят, он вернётся в поле ввода.
+  const unsent = pending || question
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ messages, question: unsent }))
+    } catch {
+      // Хранилище переполнено или запрещено: разговор живёт до перезагрузки.
+    }
+  }, [messages, unsent])
 
   async function ask(text: string) {
     if (!text.trim() || loading) return
@@ -180,7 +228,7 @@ export default function Consultant() {
           </Button>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div ref={scrollToEnd} className="flex-1 overflow-y-auto px-5 py-4">
           {messages.length === 0 && !loading && (
             <div className="flex flex-wrap gap-2">
               {examples.map(text => (
