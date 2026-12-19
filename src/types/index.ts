@@ -7,6 +7,7 @@ export interface Product {
   author: string
   /** null — цена ещё не объявлена */
   price: number | null
+  status: string
   description: string
 }
 

@@ -17,8 +17,8 @@ const faq = [
     a: 'Названия пока нет: рукопись ещё в работе. Как только оно появится, обложка и аннотация обновятся.',
   },
   {
-    q: 'Сколько она будет стоить?',
-    a: 'Цены ещё не объявлены. Они появятся вместе с открытием продаж.',
+    q: 'Сколько стоят книги?',
+    a: 'Цены указаны в каталоге в тенге. Цена романа, который пишется сейчас, ещё не объявлена.',
   },
   {
     q: 'Можно ли оформить заказ уже сейчас?',
@@ -39,7 +39,7 @@ export default function Home() {
             <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">{book.annotation}</p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link to="/catalog">Посмотреть книгу</Link>
+                <Link to="/catalog">Посмотреть книги</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
                 <Link to="/#path">Как идёт работа</Link>
@@ -72,8 +72,8 @@ export default function Home() {
 
       <section aria-labelledby="editions-title" className="border-y bg-secondary/40">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-          <h2 id="editions-title" className="font-heading mb-2 text-4xl font-semibold">Книга</h2>
-          <p className="mb-8 text-muted-foreground">Первая книга выйдет в электронном формате.</p>
+          <h2 id="editions-title" className="font-heading mb-2 text-4xl font-semibold">Книги</h2>
+          <p className="mb-8 text-muted-foreground">Все книги выйдут в электронном формате.</p>
           <ul className="grid max-w-2xl gap-5">
             {products.map(p => <ProductCard key={p.id} product={p} />)}
           </ul>

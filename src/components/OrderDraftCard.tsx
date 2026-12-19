@@ -19,19 +19,27 @@ export interface OrderDraft {
   total_label: string
 }
 
-type Status =
+export type DraftStatus =
   | { kind: 'draft' }
   | { kind: 'sending' }
   | { kind: 'done'; number: string; draft: OrderDraft }
   | { kind: 'cancelled' }
 
+interface Props {
+  draft: OrderDraft
+  /** состояние хранит переписка, чтобы оно не сбрасывалось при закрытии панели */
+  status: DraftStatus
+  onStatusChange: (status: DraftStatus) => void
+  /** есть черновик новее: этот подтвердить уже нельзя */
+  replaced: boolean
+}
+
 /** Карточка черновика. Заказ создаётся только отдельным запросом по кнопке «Подтвердить». */
-export default function OrderDraftCard({ draft }: { draft: OrderDraft }) {
-  const [status, setStatus] = useState<Status>({ kind: 'draft' })
+export default function OrderDraftCard({ draft, status, onStatusChange, replaced }: Props) {
   const [error, setError] = useState('')
 
   async function confirm() {
-    setStatus({ kind: 'sending' })
+    onStatusChange({ kind: 'sending' })
     setError('')
     try {
       const response = await fetch('/api/order/confirm', {
@@ -43,13 +51,13 @@ export default function OrderDraftCard({ draft }: { draft: OrderDraft }) {
       const data = await response.json().catch(() => null)
       if (!response.ok || !data || typeof data.order_number !== 'string') {
         setError(data?.error ?? 'Не удалось оформить заказ. Попробуйте ещё раз.')
-        setStatus({ kind: 'draft' })
+        onStatusChange({ kind: 'draft' })
         return
       }
-      setStatus({ kind: 'done', number: data.order_number, draft: data.draft as OrderDraft })
+      onStatusChange({ kind: 'done', number: data.order_number, draft: data.draft as OrderDraft })
     } catch {
       setError('Нет связи с магазином. Попробуйте ещё раз.')
-      setStatus({ kind: 'draft' })
+      onStatusChange({ kind: 'draft' })
     }
   }
 
@@ -57,6 +65,14 @@ export default function OrderDraftCard({ draft }: { draft: OrderDraft }) {
     return (
       <Card className="p-4" role="status">
         <p className="text-sm text-muted-foreground">Черновик отменён. Заказ не создан.</p>
+      </Card>
+    )
+  }
+
+  if (replaced && status.kind === 'draft') {
+    return (
+      <Card className="p-4" role="status">
+        <p className="text-sm text-muted-foreground">Черновик заменён новым ниже.</p>
       </Card>
     )
   }
@@ -111,7 +127,7 @@ export default function OrderDraftCard({ draft }: { draft: OrderDraft }) {
             {status.kind === 'sending' && <Loader2 className="animate-spin" />}
             Подтвердить
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setStatus({ kind: 'cancelled' })} disabled={status.kind === 'sending'}>
+          <Button size="sm" variant="outline" onClick={() => onStatusChange({ kind: 'cancelled' })} disabled={status.kind === 'sending'}>
             Отменить
           </Button>
         </div>

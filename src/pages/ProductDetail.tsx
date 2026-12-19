@@ -31,7 +31,7 @@ export default function ProductDetail() {
   const details = [
     ['Жанр', book.genre],
     ['Формат', label],
-    ['Состояние', book.status],
+    ['Состояние', product.status],
     ['Цена', formatPrice(product.price)],
   ]
 
@@ -53,13 +53,13 @@ export default function ProductDetail() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{label}</BreadcrumbPage>
+            <BreadcrumbPage>{product.title}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       <div className="grid gap-10 md:grid-cols-[1fr_1.3fr] md:gap-16">
-        <BookCover className="mx-auto max-w-72 md:max-w-sm" />
+        <BookCover title={product.title} className="mx-auto max-w-72 md:max-w-sm" />
 
         <div className="flex flex-col items-start gap-5">
           <Badge>{book.salesNote}</Badge>

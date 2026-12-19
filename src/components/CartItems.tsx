@@ -11,10 +11,10 @@ export default function CartItems() {
     <ul className="flex flex-col divide-y">
       {items.map(product => (
         <li key={product.id} className="flex gap-4 py-4">
-          <BookCover className="w-16 shrink-0 self-start shadow-md" />
+          <BookCover title={product.title} className="w-16 shrink-0 self-start shadow-md" />
           <div className="flex min-w-0 flex-1 flex-col items-start">
-            <p className="font-medium">{formatLabels[product.format]}</p>
-            <p className="text-xs text-muted-foreground">{product.title} · {formatPrice(product.price)}</p>
+            <p className="font-medium">{product.title}</p>
+            <p className="text-xs text-muted-foreground">{formatLabels[product.format]} · {formatPrice(product.price)}</p>
             <Button
               variant="ghost"
               size="sm"

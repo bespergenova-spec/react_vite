@@ -1,7 +1,10 @@
 import { buildDraft, newOrderNumber } from './catalog.ts'
 import { MAX_QUESTION, runConsultant, type AiBinding } from './consultant.ts'
+import { readMemory } from './history.ts'
 
 const MAX_BODY_CHARS = 4000
+// Вместе с вопросом приходят до 10 прошлых сообщений.
+const MAX_CHAT_BODY_CHARS = 48_000
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -11,7 +14,7 @@ async function handleConsultant(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'Метод не поддерживается' }, 405)
 
   const text = await request.text()
-  if (text.length > MAX_BODY_CHARS) return json({ error: 'Слишком большой запрос' }, 413)
+  if (text.length > MAX_CHAT_BODY_CHARS) return json({ error: 'Слишком большой запрос' }, 413)
 
   let body: unknown
   try {
@@ -28,8 +31,10 @@ async function handleConsultant(request: Request, env: Env): Promise<Response> {
     return json({ error: `Вопрос не должен быть длиннее ${MAX_QUESTION} символов` }, 400)
   }
 
+  const memory = readMemory((body as { history?: unknown }).history)
+
   try {
-    return json(await runConsultant(env.AI as unknown as AiBinding, question.trim()))
+    return json(await runConsultant(env.AI as unknown as AiBinding, question.trim(), memory))
   } catch (error) {
     console.error('consultant failed', error)
     return json({ error: 'Консультант временно недоступен. Попробуйте позже.' }, 502)

@@ -31,7 +31,7 @@ export default function CartDrawer() {
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
             <ShoppingBag className="size-14 opacity-25" />
             <p className="text-sm">Корзина пуста</p>
-            <Button variant="link" size="sm" onClick={() => goTo('/catalog')}>Посмотреть книгу</Button>
+            <Button variant="link" size="sm" onClick={() => goTo('/catalog')}>Посмотреть книги</Button>
           </div>
         ) : (
           <>

@@ -37,7 +37,7 @@ export function checkFindProductsArgs(value: Record<string, unknown>): ArgsCheck
 
   if (value.max_price !== undefined && value.max_price !== null) {
     if (typeof value.max_price !== 'number' || !Number.isFinite(value.max_price) || value.max_price <= 0) {
-      return { ok: false, error: 'max_price должен быть положительным числом (рубли)' }
+      return { ok: false, error: 'max_price должен быть положительным числом (тенге)' }
     }
     args.max_price = value.max_price
   }
@@ -59,7 +59,7 @@ export function findProducts(args: FindProductsArgs): ProductHit[] {
       genre: book.genre,
       price: formatPrice(p.price),
       availability: book.salesNote,
-      status: book.status,
+      status: p.status,
       description: p.description,
     }))
 }

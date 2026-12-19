@@ -7,7 +7,7 @@ export default function Catalog() {
       <div className="mb-8 border-b pb-6">
         <h1 className="font-heading text-5xl font-semibold">Книги</h1>
         <p className="mt-2 text-muted-foreground">
-          {book.salesNote}. Пока в лавке одна электронная книга, следующие появятся здесь же.
+          {book.salesNote}. Все книги электронные.
         </p>
       </div>
       <ul className="grid max-w-2xl gap-5">

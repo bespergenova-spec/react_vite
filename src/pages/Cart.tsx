@@ -13,7 +13,7 @@ export default function Cart() {
       <h1 className="font-heading text-4xl font-semibold">Корзина пуста</h1>
       <p className="mt-2 text-muted-foreground">{book.salesNote}. А пока загляните в каталог.</p>
       <Button asChild size="lg" className="mt-8">
-        <Link to="/catalog">Посмотреть книгу</Link>
+        <Link to="/catalog">Посмотреть книги</Link>
       </Button>
     </main>
   )

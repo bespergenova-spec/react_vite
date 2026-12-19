@@ -6,16 +6,27 @@ const stars = [
   [252, 138, 1.4], [28, 214, 1.2], [272, 236, 1], [58, 300, 1], [236, 306, 1.5],
 ]
 
+/** Делит название на строки, чтобы оно помещалось на обложке. */
+function wrapTitle(title: string): string[] {
+  return title.split(' ').reduce<string[]>((lines, word) => {
+    const last = lines.at(-1)
+    if (last && `${last} ${word}`.length <= 13) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+    return lines
+  }, [])
+}
+
 /**
  * Временная обложка: пока художественной нет, рисуем свою в SVG.
  * Всегда ночная с золотом, независимо от темы сайта.
  */
-export default function BookCover({ className }: { className?: string }) {
+export default function BookCover({ className, title = book.title }: { className?: string; title?: string }) {
+  const lines = wrapTitle(title)
   return (
     <svg
       viewBox="0 0 300 450"
       role="img"
-      aria-label={`Временная обложка: ${book.title}, ${book.author}`}
+      aria-label={`Временная обложка: ${title}, ${book.author}`}
       className={cn('h-auto w-full rounded-xl shadow-2xl shadow-black/30', className)}
     >
       <rect width="300" height="450" fill="#1c1838" />
@@ -40,8 +51,17 @@ export default function BookCover({ className }: { className?: string }) {
 
       <g textAnchor="middle" fill="#f3e6c4" className="font-heading">
         <text x="154" y="68" fontSize="22" fontWeight="500">{book.author}</text>
-        <text x="154" y="297" fontSize="38" fontWeight="600">Название</text>
-        <text x="154" y="337" fontSize="38" fontWeight="600">скоро</text>
+        {lines.map((line, i) => (
+          <text
+            key={i}
+            x="154"
+            y={(lines.length > 2 ? 291 : 297) + i * (lines.length > 2 ? 36 : 40)}
+            fontSize={lines.length > 2 ? 32 : 38}
+            fontWeight="600"
+          >
+            {line}
+          </text>
+        ))}
       </g>
       <text x="154" y="398" textAnchor="middle" fill="#d9b466" fontSize="11" letterSpacing="4">
         {book.genre.toUpperCase()}

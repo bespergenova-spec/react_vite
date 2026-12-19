@@ -1,14 +1,15 @@
-import { useState } from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
-import OrderDraftCard, { type OrderDraft } from '@/components/OrderDraftCard'
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, RotateCcw, Sparkles } from 'lucide-react'
+import OrderDraftCard, { type DraftStatus, type OrderDraft } from '@/components/OrderDraftCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 
 const MAX_QUESTION = 500
 const TIMEOUT_MS = 45_000
+// Сколько последних сообщений уходит консультанту; сервер режет так же.
+const HISTORY_LIMIT = 10
 
 const examples = [
   'Кто автор книги?',
@@ -28,45 +29,118 @@ interface ConsultantResult {
   answer: string
   log: LogEntry[]
   draft?: OrderDraft
+  shown?: string[]
+}
+
+type ChatMessage =
+  | { role: 'user'; text: string }
+  | { role: 'assistant'; result: ConsultantResult; draftStatus: DraftStatus }
+
+function toHistory(message: ChatMessage) {
+  if (message.role === 'user') return { role: message.role, content: message.text }
+
+  const { result, draftStatus } = message
+  const state = draftStatus.kind === 'done' ? 'confirmed' : draftStatus.kind === 'cancelled' ? 'cancelled' : 'open'
+  return {
+    role: message.role,
+    content: result.answer.slice(0, 2000),
+    shown: result.shown,
+    draft: result.draft && {
+      state,
+      items: result.draft.items.map(line => ({ name: line.title, quantity: line.quantity })),
+    },
+  }
+}
+
+function CallLog({ log }: { log: LogEntry[] }) {
+  return (
+    <section aria-label="Журнал вызова функции" className="text-xs">
+      <h3 className="mb-1 font-semibold uppercase tracking-wider text-muted-foreground">Журнал</h3>
+      {log.length === 0 ? (
+        <p className="text-muted-foreground">без функции</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {log.map((entry, i) => (
+            <li key={i} className="rounded-md border bg-muted/40 p-3">
+              <p className="font-mono break-all">
+                {entry.name}({JSON.stringify(entry.arguments)})
+              </p>
+              {entry.error ? (
+                <p className="mt-1 text-destructive">ошибка: {entry.error}</p>
+              ) : (
+                <p className="mt-1 text-muted-foreground">
+                  {entry.note ?? (entry.count === undefined ? 'код вернул сведения об авторе' : `товаров вернул код: ${entry.count}`)}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }
 
 export default function Consultant() {
   const [question, setQuestion] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<ConsultantResult | null>(null)
+  const [pending, setPending] = useState('')
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [error, setError] = useState('')
-  const [runId, setRunId] = useState(0)
+  const endRef = useRef<HTMLDivElement>(null)
 
   const trimmed = question.trim()
+  const loading = pending !== ''
+  const lastDraft = messages.findLastIndex(m => m.role === 'assistant' && m.result.draft !== undefined)
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages.length, pending, error])
 
   async function ask(text: string) {
     if (!text.trim() || loading) return
-    setLoading(true)
+    setPending(text.trim())
+    setQuestion('')
     setError('')
-    setResult(null)
+    // При неудаче вопрос возвращается в поле и в переписку не попадает.
+    const fail = (message: string) => {
+      setError(message)
+      setQuestion(text)
+    }
     try {
       const response = await fetch('/api/consultant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text }),
+        body: JSON.stringify({ question: text, history: messages.slice(-HISTORY_LIMIT).map(toHistory) }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
       const data = await response.json().catch(() => null)
       if (!response.ok || !data || typeof data.answer !== 'string') {
-        setError(data?.error ?? 'Не удалось получить ответ. Попробуйте позже.')
+        fail(data?.error ?? 'Не удалось получить ответ. Попробуйте позже.')
       } else {
-        setResult(data as ConsultantResult)
-        setRunId(id => id + 1)
+        setMessages(prev => [
+          ...prev,
+          { role: 'user', text: text.trim() },
+          { role: 'assistant', result: data as ConsultantResult, draftStatus: { kind: 'draft' } },
+        ])
       }
     } catch (cause) {
-      setError(
+      fail(
         cause instanceof DOMException && cause.name === 'TimeoutError'
           ? 'Консультант долго не отвечает. Спросите ещё раз.'
           : 'Нет связи с консультантом. Проверьте подключение.',
       )
     } finally {
-      setLoading(false)
+      setPending('')
     }
+  }
+
+  function setDraftStatus(index: number, draftStatus: DraftStatus) {
+    setMessages(prev => prev.map((m, i) => (i === index && m.role === 'assistant' ? { ...m, draftStatus } : m)))
+  }
+
+  function reset() {
+    setMessages([])
+    setQuestion('')
+    setError('')
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -93,31 +167,22 @@ export default function Consultant() {
         <SheetHeader className="border-b px-5 py-4 text-left">
           <SheetTitle>Консультант</SheetTitle>
           <SheetDescription>Спросите о книге, ценах, старте продаж и авторе или закажите книгу.</SheetDescription>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2 w-fit gap-1.5"
+            onClick={reset}
+            disabled={loading || messages.length === 0}
+          >
+            <RotateCcw />
+            Новый разговор
+          </Button>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-            <label htmlFor="consultant-question" className="sr-only">Ваш вопрос</label>
-            <Textarea
-              id="consultant-question"
-              value={question}
-              onChange={e => setQuestion(e.target.value)}
-              onKeyDown={handleKeyDown}
-              maxLength={MAX_QUESTION}
-              rows={3}
-              placeholder="Например: когда выйдет книга?"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">{question.length}/{MAX_QUESTION}</span>
-              <Button type="submit" size="sm" disabled={!trimmed || loading}>
-                {loading && <Loader2 className="animate-spin" />}
-                {loading ? 'Думаю…' : 'Спросить'}
-              </Button>
-            </div>
-          </form>
-
-          {!result && !error && !loading && (
-            <div className="mt-4 flex flex-wrap gap-2">
+          {messages.length === 0 && !loading && (
+            <div className="flex flex-wrap gap-2">
               {examples.map(text => (
                 <Button
                   key={text}
@@ -125,7 +190,7 @@ export default function Consultant() {
                   variant="secondary"
                   size="sm"
                   className="h-auto whitespace-normal py-1.5 text-left text-xs"
-                  onClick={() => { setQuestion(text); void ask(text) }}
+                  onClick={() => void ask(text)}
                 >
                   {text}
                 </Button>
@@ -133,45 +198,62 @@ export default function Consultant() {
             </div>
           )}
 
-          <div aria-live="polite" className="mt-5">
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-            {result && (
-              <div className="flex flex-col gap-4">
-                <Card className="p-4">
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{result.answer}</p>
-                </Card>
-
-                {result.draft && <OrderDraftCard key={runId} draft={result.draft} />}
-
-                <section aria-label="Журнал вызова функции">
-                  <Separator className="mb-3" />
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Журнал</h3>
-                  {result.log.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">без функции</p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {result.log.map((entry, i) => (
-                        <li key={i} className="rounded-md border bg-muted/40 p-3 text-xs">
-                          <p className="font-mono break-all">
-                            {entry.name}({JSON.stringify(entry.arguments)})
-                          </p>
-                          {entry.error ? (
-                            <p className="mt-1 text-destructive">ошибка: {entry.error}</p>
-                          ) : (
-                            <p className="mt-1 text-muted-foreground">
-                              {entry.note ?? (entry.count === undefined ? 'код вернул сведения об авторе' : `товаров вернул код: ${entry.count}`)}
-                            </p>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+          <div role="log" aria-label="Переписка" className="flex flex-col gap-4">
+            {messages.map((message, index) =>
+              message.role === 'user' ? (
+                <p key={index} className="ml-8 self-end whitespace-pre-wrap rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
+                  {message.text}
+                </p>
+              ) : (
+                <div key={index} className="mr-8 flex flex-col gap-3">
+                  <Card className="p-4">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.result.answer}</p>
+                  </Card>
+                  {message.result.draft && (
+                    <OrderDraftCard
+                      draft={message.result.draft}
+                      status={message.draftStatus}
+                      onStatusChange={status => setDraftStatus(index, status)}
+                      replaced={index < lastDraft}
+                    />
                   )}
-                </section>
-              </div>
+                  <CallLog log={message.result.log} />
+                </div>
+              ),
+            )}
+            {loading && (
+              <>
+                <p className="ml-8 self-end whitespace-pre-wrap rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">{pending}</p>
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  Думаю…
+                </p>
+              </>
             )}
           </div>
+
+          {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+          <div ref={endRef} />
         </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2 border-t px-5 py-3">
+          <label htmlFor="consultant-question" className="sr-only">Ваш вопрос</label>
+          <Textarea
+            id="consultant-question"
+            value={question}
+            onChange={e => setQuestion(e.target.value)}
+            onKeyDown={handleKeyDown}
+            maxLength={MAX_QUESTION}
+            rows={2}
+            placeholder="Например: когда выйдет книга?"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">{question.length}/{MAX_QUESTION}</span>
+            <Button type="submit" size="sm" disabled={!trimmed || loading}>
+              {loading ? 'Думаю…' : 'Спросить'}
+            </Button>
+          </div>
+        </form>
       </SheetContent>
     </Sheet>
   )

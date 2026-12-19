@@ -1,4 +1,5 @@
 import { buildDraft, CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo, MAX_PER_ORDER, type OrderDraft } from './catalog.ts'
+import type { Memory } from './history.ts'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it'
 export const MAX_QUESTION = 500
@@ -23,6 +24,8 @@ export interface ConsultantResult {
   log: LogEntry[]
   /** черновик заказа, если модель вызвала prepare_order; сам заказ не создан */
   draft?: OrderDraft
+  /** названия найденных товаров по порядку: по ним потом понимается «второй» */
+  shown?: string[]
 }
 
 interface ToolCall {
@@ -38,29 +41,37 @@ type Message =
 
 const SYSTEM_PROMPT = [
   'Ты консультант интернет-магазина «Книжная лавка Балнур»: здесь будут продаваться фэнтези-книги автора по имени Балнур Есперген.',
-  'Товары, цены и наличие бери ТОЛЬКО из результата функции find_products, сведения об авторе — ТОЛЬКО из get_author_info. Ничего не выдумывай: сюжета, героев и даты выхода пока нет.',
+  'Товары, цены и наличие бери ТОЛЬКО из результата функции find_products, сведения об авторе — ТОЛЬКО из get_author_info. Ничего не выдумывай: сюжет знаешь только из описания книги, даты выхода пока нет.',
+  'Все цены — в тенге (₸).',
   'Если find_products вернула 0 товаров, так и скажи: по этому запросу ничего не нашлось.',
   'Если о чём-то в результате функции не сказано, отвечай, что этих сведений нет.',
   'Пол автора нигде не указан: не пиши «он», «она», «его», «её» об авторе, говори «автор» или называй имя.',
   'Продажи ещё не начались: говори, что старт продаж скоро, а заказ сейчас — предзаказ. Оплату не предлагай.',
-  'Когда покупатель хочет заказать или купить, вызови prepare_order: название товара и количество. Цены и сумму не передавай и не считай сам — их считает код. Если покупатель не назвал книгу, сначала вызови find_products и возьми название оттуда (товар в каталоге один — не переспрашивай название). Если количество не названо, считай, что 1.',
+  'Когда покупатель хочет заказать или купить, вызови prepare_order: название товара и количество. Цены и сумму не передавай и не считай сам — их считает код. Если покупатель не назвал книгу, сначала вызови find_products и возьми название оттуда (если подходящих книг несколько, а по разговору непонятно, какую он хочет, спроси). Если количество не названо, считай, что 1.',
   'Ты только готовишь черновик. Кнопки «Подтвердить» и «Отменить» покупатель нажимает сам, на сайте под твоим ответом; функции подтверждения у тебя нет. Никогда не говори, что заказ оформлен, принят, создан или оплачен. Скажи, что черновик готов, и попроси проверить его и нажать «Подтвердить».',
   `Правило лавки: в одном заказе не больше ${MAX_PER_ORDER} штук. Если покупатель просит больше, не вызывай функцию и объясни правило; называй только число ${MAX_PER_ORDER}, других лимитов не упоминай.`,
   'Если prepare_order вернула ошибку, объясни причину и предложи исправить. Если в черновике цена не объявлена, так и скажи: сумма появится, когда цену назовут. Имя и телефон не спрашивай.',
   'Для приветствий и благодарностей функции не вызывай.',
+  'Ты помнишь разговор. «Этот», «его», «второй» — это товар из прошлых сообщений и пометки о разговоре; «второй» считай по последнему показанному списку. Перечисляя товары, сохраняй порядок из find_products. Если такого номера в списке нет или непонятно, о чём речь, переспроси.',
+  'Если в разговоре ещё не было списка товаров, а покупатель говорит «этот» или «второй», не вызывай prepare_order и не придумывай название: спроси, какой товар нужен.',
+  '«Лучше три», «нет, три» — это новое количество того же товара: снова вызови prepare_order с 3. «Ещё два» при неподтверждённом черновике — прибавь 2 к его количеству; если черновик уже подтверждён, готовь новый на 2. В новом черновике оставляй остальные позиции прежнего.',
+  'Цены из прошлых сообщений не бери и не повторяй по памяти: если нужна цена, снова вызови find_products.',
   'ВАЖНО: на любой вопрос о товаре, книге, форматах, ценах, наличии или подарке твой первый шаг — вызвать find_products. Фильтр передавай, только если покупатель его назвал, иначе вызывай с пустыми аргументами {}.',
   'На вопрос об авторе вызывай get_author_info. Если спрашивают и об авторе, и о товаре, вызови обе функции.',
-  'Книга выйдет только в электронном формате (ebook). Бумажной и аудиоверсии в планах магазина нет.',
+  'Все книги выйдут только в электронном формате (ebook). Бумажной и аудиоверсии в планах магазина нет.',
   'Отвечай по-русски, кратко и дружелюбно.',
   'Пиши обычным текстом без markdown: без звёздочек, подчёркиваний и зачёркивания. Список оформляй строками, начинающимися с тире.',
 ].join('\n')
 
 function toPlainText(text: string): string {
   return text
+    // Служебные метки модели вроде <|channel> иногда попадают в ответ.
+    .replace(/<\|[a-z_"]*>|<[a-z_"]*\|>/gi, '')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/__(.+?)__/g, '$1')
     .replace(/~~(.+?)~~/g, '$1')
     .replace(/^\s*[*•]\s+/gm, '— ')
+    .trim()
 }
 
 const TOOLS = [
@@ -80,7 +91,7 @@ const TOOLS = [
           },
           max_price: {
             type: 'number',
-            description: 'Максимальная цена в рублях',
+            description: 'Максимальная цена в тенге',
           },
         },
       },
@@ -149,6 +160,7 @@ function runToolCall(call: { name: string; arguments: unknown }): {
   sentArguments: string
   content: string
   draft?: OrderDraft
+  shown?: string[]
 } {
   const parsed = parseArguments(call.arguments)
 
@@ -220,6 +232,7 @@ function runToolCall(call: { name: string; arguments: unknown }): {
   return {
     entry: { name: call.name, arguments: parsed.value, count: products.length },
     sentArguments,
+    shown: products.map(p => p.title),
     content: toolResult({ count: products.length, products }),
   }
 }
@@ -236,13 +249,15 @@ function readModelMessage(output: unknown): ModelMessage {
   return { content: typeof out?.response === 'string' ? out.response : '' }
 }
 
-export async function runConsultant(ai: AiBinding, question: string): Promise<ConsultantResult> {
+export async function runConsultant(ai: AiBinding, question: string, memory: Memory): Promise<ConsultantResult> {
   const messages: Message[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: memory.context ? `${SYSTEM_PROMPT}\n\nПометка о разговоре:\n${memory.context}` : SYSTEM_PROMPT },
+    ...memory.messages,
     { role: 'user', content: question },
   ]
   const log: LogEntry[] = []
   let draft: OrderDraft | undefined
+  let shown: string[] | undefined
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const lastRound = round === MAX_ROUNDS - 1
@@ -263,6 +278,7 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
         answer: toPlainText(text) || 'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
         log,
         ...(draft ? { draft } : {}),
+        ...(shown ? { shown } : {}),
       }
     }
 
@@ -275,6 +291,7 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
       const result = runToolCall({ name, arguments: raw.function?.arguments })
       log.push(result.entry)
       if (result.draft) draft = result.draft
+      if (result.shown?.length) shown = result.shown
       sentCalls.push({ id, type: 'function', function: { name, arguments: result.sentArguments } })
       toolMessages.push({ role: 'tool', tool_call_id: id, content: result.content })
     })
@@ -286,5 +303,6 @@ export async function runConsultant(ai: AiBinding, question: string): Promise<Co
     answer: 'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
     log,
     ...(draft ? { draft } : {}),
+    ...(shown ? { shown } : {}),
   }
 }

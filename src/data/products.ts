@@ -28,12 +28,41 @@ export const products: Product[] = [
     title: book.title,
     author: book.author,
     price: null,
+    status: book.status,
     description: 'Издание для телефона, планшета или ридера, чтобы история была всегда под рукой.',
+  },
+  // Выдуманные книги для примера.
+  {
+    id: 'amber-throne',
+    format: 'ebook',
+    title: 'Пепел янтарного трона',
+    author: book.author,
+    price: 1900,
+    status: 'Готовится к выходу',
+    description: 'Наследница сожжённого королевства ищет осколки трона, пока их не собрал тот, кто его поджёг.',
+  },
+  {
+    id: 'river-mapmaker',
+    format: 'ebook',
+    title: 'Картограф забытых рек',
+    author: book.author,
+    price: 2800,
+    status: 'Готовится к выходу',
+    description: 'Молодой картограф наносит на карту реки, которых никто не помнит, и они начинают возвращаться.',
+  },
+  {
+    id: 'glass-moon',
+    format: 'ebook',
+    title: 'Колокол стеклянной луны',
+    author: book.author,
+    price: 4500,
+    status: 'Готовится к выходу',
+    description: 'Раз в сто лет над городом звонит колокол, и один из жителей исчезает из памяти всех остальных.',
   },
 ]
 
 export function formatPrice(price: number | null): string {
-  return price === null ? 'Цена будет объявлена' : `${price.toLocaleString('ru-RU')} ₽`
+  return price === null ? 'Цена будет объявлена' : `${price.toLocaleString('ru-RU')} ₸`
 }
 
 /** Этапы пути книги; current — тот, что идёт сейчас. */
