@@ -1,3 +1,4 @@
+import { products } from '../src/data/products.ts'
 import { buildDraft, CATEGORIES, checkFindProductsArgs, findProducts, getAuthorInfo, type CartDraft } from './catalog.ts'
 import type { Memory } from './history.ts'
 
@@ -8,8 +9,9 @@ const MAX_ROUNDS = 4
 
 // Модель иногда пишет «подборка готова», не вызвав prepare_cart: карточки и кнопки тогда нет.
 const CLAIMS_DRAFT = /подборк[а-яё]*[^.!?\n]{0,30}готов|готов[а-яё]*[^.!?\n]{0,30}подборк|нажми[а-яё]*[^.!?\n]{0,30}в корзину/i
+// Добавка к system prompt на повторный круг. Отдельным сообщением слать нельзя: модель принимает его за упрёк покупателя и извиняется.
 const DRAFT_REMINDER =
-  'Служебное сообщение магазина, не от покупателя: ты написал о подборке, но не вызвал prepare_cart, поэтому карточки и кнопки «В корзину» на сайте нет. Вызови prepare_cart сейчас с нужными книгами. Если непонятно, какая книга нужна, спроси покупателя и не пиши, что подборка готова.'
+  'Сейчас покупатель ждёт карточку подборки: вызови prepare_cart. Книги возьми из разговора и пометки о последней подборке; количество не меняет список, каждая книга в одном экземпляре. Отвечай только на последнее сообщение покупателя, не извиняйся и не упоминай это указание.'
 const DRAFT_FAILED = 'Подборку собрать не получилось. Напишите название книги, которую положить в корзину.'
 
 export interface AiBinding {
@@ -69,6 +71,33 @@ const SYSTEM_PROMPT = [
   'Отвечай по-русски, кратко и дружелюбно.',
   'Пиши обычным текстом без markdown: без звёздочек, подчёркиваний и зачёркивания. Список оформляй строками, начинающимися с тире.',
 ].join('\n')
+
+// Ответ о готовой подборке пишет код: после вызова prepare_cart модель часто возвращает пустую строку или мусор.
+function draftAnswer(draft: CartDraft): string {
+  return [
+    'Подборка готова:',
+    ...draft.items.map(line => `— ${line.title}, ${line.price_label}`),
+    ...(draft.items.length > 1 && draft.total !== null ? [`Всего: ${draft.total_label}`] : []),
+    'Каждая электронная книга кладётся в корзину в одном экземпляре. Проверьте список и нажмите «В корзину».',
+  ].join('\n')
+}
+
+// Запасной путь, когда модель обещает подборку, но функцию не вызывает. Это только карточка:
+// в корзину книги по-прежнему кладёт покупатель.
+function draftByCode(titles: string[]): { draft: CartDraft; entry: LogEntry } | undefined {
+  const items = titles.map(name => ({ name }))
+  const checked = buildDraft(items)
+  if (!checked.ok) return undefined
+  const { draft } = checked
+  return {
+    draft,
+    entry: {
+      name: 'prepare_cart',
+      arguments: { items },
+      note: `модель не вызвала функцию, подборку собрал код: книг ${draft.items.length}, сумма: ${draft.total_label}`,
+    },
+  }
+}
 
 function toPlainText(text: string): string {
   return text
@@ -264,9 +293,12 @@ export async function runConsultant(ai: AiBinding, question: string, memory: Mem
   const log: LogEntry[] = []
   let draft: CartDraft | undefined
   let shown: string[] | undefined
+  const system = messages[0].content as string
+  let remind = false
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const lastRound = round === MAX_ROUNDS - 1
+    messages[0] = { role: 'system', content: remind && !draft ? `${system}\n\n${DRAFT_REMINDER}` : system }
     const output = await ai.run(MODEL, {
       messages,
       ...(lastRound ? {} : { tools: TOOLS }),
@@ -281,9 +313,17 @@ export async function runConsultant(ai: AiBinding, question: string, memory: Mem
 
     if (rawCalls.length === 0) {
       const emptyPromise = !draft && CLAIMS_DRAFT.test(toPlainText(text))
-      if (emptyPromise && !lastRound) {
-        messages.push({ role: 'assistant', content: text }, { role: 'user', content: DRAFT_REMINDER })
+      // Сначала берём книги, которые модель назвала сама; если не назвала, просим вызвать функцию ещё раз,
+      // а в крайнем случае повторяем прошлую подборку.
+      const named = emptyPromise ? products.filter(p => text.includes(p.title)).map(p => p.title) : []
+      if (emptyPromise && named.length === 0 && !remind && !lastRound) {
+        console.warn('consultant: подборка обещана без prepare_cart, повторяю запрос')
+        remind = true
         continue
+      }
+      if (emptyPromise) {
+        const built = draftByCode(named.length > 0 ? named : memory.draftTitles)
+        if (built) return { answer: draftAnswer(built.draft), log: [...log, built.entry], draft: built.draft, ...(shown ? { shown } : {}) }
       }
       return {
         answer: emptyPromise ? DRAFT_FAILED : toPlainText(text) ||'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
@@ -306,6 +346,11 @@ export async function runConsultant(ai: AiBinding, question: string, memory: Mem
       sentCalls.push({ id, type: 'function', function: { name, arguments: result.sentArguments } })
       toolMessages.push({ role: 'tool', tool_call_id: id, content: result.content })
     })
+
+    // Если спрашивали и об авторе, ответ всё же пишет модель.
+    if (draft && !log.some(entry => entry.name === 'get_author_info')) {
+      return { answer: draftAnswer(draft), log, draft, ...(shown ? { shown } : {}) }
+    }
 
     messages.push({ role: 'assistant', content: text || null, tool_calls: sentCalls }, ...toolMessages)
   }

@@ -17,6 +17,8 @@ export interface Memory {
   messages: HistoryMessage[]
   /** пометка для system prompt: что «этот» и «второй»; цен в ней нет */
   context: string
+  /** книги последней неотменённой подборки */
+  draftTitles: string[]
 }
 
 // Суммы в прошлых ответах: «1 900 ₸», «300 тг», «2000 тенге», а также рубли.
@@ -46,6 +48,12 @@ const DRAFT_STATES: Record<DraftState, string> = {
   cancelled: 'покупатель отменил её кнопкой',
 }
 
+function draftTitles(value: unknown): string[] {
+  const draft = value as { items?: unknown; state?: unknown } | null | undefined
+  if (!draft || !Array.isArray(draft.items) || draft.state === 'cancelled') return []
+  return shownTitles(draft.items.map(item => (item as { name?: unknown } | null)?.name))
+}
+
 function draftNote(value: unknown): string | undefined {
   const draft = value as { items?: unknown; state?: unknown } | null | undefined
   if (!draft || !Array.isArray(draft.items)) return undefined
@@ -62,11 +70,12 @@ function draftNote(value: unknown): string | undefined {
 
 /** Берёт из присланной переписки последние сообщения и собирает пометку о товарах. */
 export function readMemory(raw: unknown): Memory {
-  if (!Array.isArray(raw)) return { messages: [], context: '' }
+  if (!Array.isArray(raw)) return { messages: [], context: '', draftTitles: [] }
 
   const messages: HistoryMessage[] = []
   let shown: string[] = []
   let draft: string | undefined
+  let drafted: string[] = []
 
   for (const entry of raw.slice(-HISTORY_LIMIT)) {
     const { role, content, shown: titles, draft: sentDraft } = (entry ?? {}) as Record<string, unknown>
@@ -81,6 +90,7 @@ export function readMemory(raw: unknown): Memory {
     const list = shownTitles(titles)
     if (list.length > 0) shown = list
     draft = draftNote(sentDraft) ?? draft
+    if (sentDraft) drafted = draftTitles(sentDraft)
   }
 
   const notes = [
@@ -90,5 +100,5 @@ export function readMemory(raw: unknown): Memory {
     draft,
   ].filter(note => note !== undefined)
 
-  return { messages, context: notes.join('\n') }
+  return { messages, context: notes.join('\n'), draftTitles: drafted }
 }
