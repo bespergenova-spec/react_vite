@@ -12,6 +12,8 @@ export default defineConfig({
     },
     env: {
       AI: bindings.ai({ dev: { remote: true } }),
+      // Фото из фотостудии.
+      PHOTOS: bindings.kv(),
     },
   },
 })

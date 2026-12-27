@@ -9,7 +9,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import BookCover from '../components/BookCover'
+import ProductImage from '../components/ProductImage'
 import { book, formatLabels, formatPrice, products } from '../data/products'
 import { useCart } from '../store/cartContext'
 
@@ -59,7 +59,7 @@ export default function ProductDetail() {
       </Breadcrumb>
 
       <div className="grid gap-10 md:grid-cols-[1fr_1.3fr] md:gap-16">
-        <BookCover title={product.title} className="mx-auto max-w-72 md:max-w-sm" />
+        <ProductImage id={product.id} title={product.title} className="mx-auto max-w-72 md:max-w-sm" />
 
         <div className="flex flex-col items-start gap-5">
           <Badge>{book.salesNote}</Badge>

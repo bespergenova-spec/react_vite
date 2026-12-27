@@ -9,6 +9,8 @@ import Home from './pages/Home'
 import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
+import Studio from './pages/Studio'
+import { PhotosProvider } from './store/photosContext'
 
 /** При переходе открывает страницу с начала или с нужного раздела (#path). */
 function ScrollManager() {
@@ -26,6 +28,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
+        <PhotosProvider>
         <CartProvider>
           <ScrollManager />
           <div className="flex min-h-screen flex-col">
@@ -43,11 +46,13 @@ export default function App() {
                 <Route path="/catalog" element={<Catalog />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
+                <Route path="/studio" element={<Studio />} />
               </Routes>
             </div>
             <Footer />
           </div>
         </CartProvider>
+        </PhotosProvider>
       </ThemeProvider>
     </BrowserRouter>
   )

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { formatLabels, formatPrice } from '../data/products'
 import { useCart } from '../store/cartContext'
-import BookCover from './BookCover'
+import ProductImage from './ProductImage'
 
 /** Список позиций корзины: общий для боковой панели и страницы. */
 export default function CartItems() {
@@ -11,7 +11,7 @@ export default function CartItems() {
     <ul className="flex flex-col divide-y">
       {items.map(product => (
         <li key={product.id} className="flex gap-4 py-4">
-          <BookCover title={product.title} className="w-16 shrink-0 self-start shadow-md" />
+          <ProductImage id={product.id} title={product.title} className="w-16 shrink-0 self-start shadow-md" />
           <div className="flex min-w-0 flex-1 flex-col items-start">
             <p className="font-medium">{product.title}</p>
             <p className="text-xs text-muted-foreground">{formatLabels[product.format]} · {formatPrice(product.price)}</p>

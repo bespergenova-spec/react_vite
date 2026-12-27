@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { SHOP_NAME, book } from '../data/products'
 import Logo from './Logo'
 
@@ -12,7 +13,9 @@ export default function Footer() {
         <p className="text-sm text-muted-foreground">
           {book.genre} в процессе написания. {book.salesNote}.
         </p>
-        <p className="text-xs text-muted-foreground">© 2026 {SHOP_NAME}</p>
+        <p className="text-xs text-muted-foreground">
+          © 2026 {SHOP_NAME} · <Link to="/studio" className="underline hover:text-gold">Фотостудия</Link>
+        </p>
       </div>
     </footer>
   )

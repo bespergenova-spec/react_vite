@@ -26,3 +26,5 @@ dist-ssr
 *.sln
 *.sw?
 .cloudflare/state
+.dev.vars
+.env

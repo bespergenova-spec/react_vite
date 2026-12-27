@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card'
 import { book, formatLabels, formatPrice } from '../data/products'
 import { useCart } from '../store/cartContext'
 import type { Product } from '../types'
-import BookCover from './BookCover'
+import ProductImage from './ProductImage'
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart()
@@ -15,7 +15,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <li className="list-none">
       <Card className="flex h-full gap-5 p-5 sm:gap-6 sm:p-6">
         <Link to={`/product/${product.id}`} tabIndex={-1} aria-hidden="true" className="w-24 shrink-0 sm:w-36">
-          <BookCover title={product.title} />
+          <ProductImage id={product.id} title={product.title} />
         </Link>
 
         <div className="flex min-w-0 flex-1 flex-col items-start gap-3">

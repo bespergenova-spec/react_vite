@@ -1,5 +1,6 @@
 import { MAX_QUESTION, runConsultant, type AiBinding } from './consultant.ts'
 import { readMemory } from './history.ts'
+import { handlePhotos, handleStudio } from './studio.ts'
 
 // Вместе с вопросом приходят до 10 прошлых сообщений.
 const MAX_CHAT_BODY_CHARS = 48_000
@@ -43,6 +44,8 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/consultant') return handleConsultant(request, env)
+    if (pathname === '/api/photos' || pathname.startsWith('/api/photos/')) return handlePhotos(request, env)
+    if (pathname.startsWith('/api/studio/')) return handleStudio(request, env)
     return json({ error: 'Не найдено' }, 404)
   },
 } satisfies ExportedHandler<Env>

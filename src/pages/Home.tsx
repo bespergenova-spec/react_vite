@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import BookCover from '../components/BookCover'
+import ProductImage from '../components/ProductImage'
 import ProductCard from '../components/ProductCard'
 import { book, products, stages } from '../data/products'
 
@@ -47,7 +47,7 @@ export default function Home() {
             </div>
           </div>
 
-          <BookCover className="mx-auto max-w-64 md:max-w-80 md:rotate-2" />
+          <ProductImage id="ebook" className="mx-auto max-w-64 md:max-w-80 md:rotate-2" />
         </div>
       </section>
 
