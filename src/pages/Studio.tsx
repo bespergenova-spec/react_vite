@@ -150,7 +150,7 @@ export default function Studio() {
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="font-heading text-5xl font-semibold">Фотостудия</h1>
-      <p className="mt-2 text-muted-foreground">Выберите товар, напишите, что изменить на фото, и нажмите «Создать».</p>
+      <p className="mt-2 text-muted-foreground">Выберите товар, напишите, что изменить на фото, и нажмите «Создать». Выделить товар на фоне студия просит модель сама.</p>
 
       <form onSubmit={create} className="mt-8 flex max-w-2xl flex-col items-start gap-3">
         <Label htmlFor="studio-product">Товар</Label>

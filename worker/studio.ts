@@ -9,6 +9,9 @@ const MAX_PROMPT = 500
 const MAX_INPUT_SIDE = 511
 const MAX_SOURCE_BYTES = 2_000_000
 const OUTPUT_LONG_SIDE = 1152
+// Добавляется к каждому промпту: без этого товар сливается с фоном, особенно тёмный на тёмном.
+const KEEP_VISIBLE =
+  'The product from the input image must stand out clearly: it is large, in sharp focus and brightly lit, with strong contrast against the background. Make the background noticeably lighter than a dark product, or darker than a light product, softly blurred, and add a light outline along the product edges. This applies to any scene and time of day.'
 
 const CURRENT_KEY = 'current'
 const indexKey = (productId: string) => `index:${productId}`
@@ -135,7 +138,7 @@ async function handleGenerate(request: Request, env: Env, productId: string): Pr
   const size = outputSize(source.width, source.height)
   const form = new FormData()
   form.append('input_image_0', new Blob([original], { type: imageType(new Uint8Array(original)) }), 'source')
-  form.append('prompt', promptEn)
+  form.append('prompt', `${promptEn.replace(/[.\s]+$/, '')}. ${KEEP_VISIBLE}`)
   form.append('width', String(size.width))
   form.append('height', String(size.height))
   // Response нужен только чтобы получить поток формы и заголовок с её границей.
