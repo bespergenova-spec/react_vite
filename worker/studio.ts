@@ -9,9 +9,27 @@ const MAX_PROMPT = 500
 const MAX_INPUT_SIDE = 511
 const MAX_SOURCE_BYTES = 2_000_000
 const OUTPUT_LONG_SIDE = 1152
-// Добавляется к каждому промпту: без этого товар сливается с фоном, особенно тёмный на тёмном.
+// Строки ниже добавляются к каждому промпту, каждая чинит одну найденную проблему (см. README).
+// Без первой товар сливается с фоном, особенно тёмный на тёмном.
 const KEEP_VISIBLE =
-  'The product from the input image must stand out clearly: it is large, in sharp focus and brightly lit, with strong contrast against the background. Make the background noticeably lighter than a dark product, or darker than a light product, softly blurred, and add a light outline along the product edges. This applies to any scene and time of day.'
+  'The product from the input image must stand out clearly: it is large, in sharp focus and brightly lit, with strong contrast against the background. Make the background noticeably lighter than a dark product, or darker than a light product, softly blurred. This applies to any scene and time of day.'
+
+// Книга выходила плоской наклейкой со свечением, висящей в воздухе.
+const KEEP_SOLID =
+  'It is a real hardcover book of normal thickness, physically resting on a surface or held in hands, with natural shadows. It is not a flat card or sticker, and there is no glow or outline around it.'
+// Книга поворачивалась к камере пустой стороной, и обложка пропадала.
+const KEEP_FRONT =
+  'Its front cover, with the original design and title, faces the camera.'
+// Пальцы закрывали название.
+const KEEP_UNCOVERED =
+  'Every letter of the front cover is fully visible: the book is held or supported only by its bottom corners, and no finger or object reaches the title or the author name.'
+// Синяя обложка становилась чёрной или серой.
+const KEEP_COLOR =
+  'The cover keeps exactly the same colour as in the input image, the same hue and saturation, even in warm or dim light.'
+// Помогает не всегда: на корешке и обороте всё ещё бывают выдуманные буквы.
+const NO_NEW_TEXT =
+  'Do not invent any new text: the spine and the back cover are completely plain, without letters or symbols.'
+const PROMPT_RULES = [KEEP_VISIBLE, KEEP_SOLID, KEEP_FRONT, KEEP_UNCOVERED, KEEP_COLOR, NO_NEW_TEXT].join(' ')
 
 const CURRENT_KEY = 'current'
 const indexKey = (productId: string) => `index:${productId}`
@@ -42,6 +60,12 @@ function imageType(bytes: Uint8Array): 'image/png' | 'image/jpeg' | undefined {
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png'
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
   return undefined
+}
+
+// Буквы на обложке искажались («Есперген» превращалась в «Бесперген»), поэтому модели даётся точное написание.
+function coverText(productId: string): string {
+  const product = products.find(p => p.id === productId)!
+  return `The Cyrillic lettering on the front cover is copied letter for letter: the author "${product.author}" and the title "${product.title}".`
 }
 
 /** Размер результата: пропорции исходного фото, стороны кратны 16. */
@@ -138,7 +162,7 @@ async function handleGenerate(request: Request, env: Env, productId: string): Pr
   const size = outputSize(source.width, source.height)
   const form = new FormData()
   form.append('input_image_0', new Blob([original], { type: imageType(new Uint8Array(original)) }), 'source')
-  form.append('prompt', `${promptEn.replace(/[.\s]+$/, '')}. ${KEEP_VISIBLE}`)
+  form.append('prompt', `${promptEn.replace(/[.\s]+$/, '')}. ${PROMPT_RULES} ${coverText(productId)}`)
   form.append('width', String(size.width))
   form.append('height', String(size.height))
   // Response нужен только чтобы получить поток формы и заголовок с её границей.

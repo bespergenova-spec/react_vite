@@ -20,6 +20,33 @@
 
 На опубликованном сайте студия открывается только по паролю: задайте секрет `STUDIO_PASSWORD` в настройках Worker `react-vite`. Без секрета студия закрыта. На `localhost` пароль не нужен, а фото хранятся на компьютере и на опубликованный сайт не попадают.
 
+## Что дописывали в промпт картинки
+
+Эти строки код добавляет к переведённому промпту (`worker/studio.ts`). Каждая появилась после конкретного дефекта.
+
+| Товар | Что было не так | Какую строку дописали | Что получилось | До | После |
+|---|---|---|---|---|---|
+| Название скоро | Книга слилась с тёмным фоном | `The product from the input image must stand out clearly: it is large, in sharp focus and brightly lit, with strong contrast against the background…` | Обложка посветлела, края книги видны | <img src="docs/studio/background-before.jpg" width="160" alt=""> | <img src="docs/studio/background-after.jpg" width="160" alt=""> |
+| Картограф забытых рек | Книга стала плоской светящейся наклейкой, висящей в воздухе | `It is a real hardcover book of normal thickness, physically resting on a surface or held in hands, with natural shadows. It is not a flat card or sticker, and there is no glow or outline around it.` | Настоящая книга стоит на столе и отбрасывает тень | <img src="docs/studio/solid-before.jpg" width="160" alt=""> | <img src="docs/studio/solid-after.jpg" width="160" alt=""> |
+| Картограф забытых рек | Книга повернулась пустой стороной, обложка пропала | `Its front cover, with the original design and title, faces the camera.` | Обложка с названием смотрит в камеру | <img src="docs/studio/front-before.jpg" width="160" alt=""> | <img src="docs/studio/front-after.jpg" width="160" alt=""> |
+| Пепел янтарного трона | Пальцы закрыли буквы названия | `Every letter of the front cover is fully visible: the book is held or supported only by its bottom corners, and no finger or object reaches the title or the author name.` | Название видно целиком | <img src="docs/studio/fingers-before.jpg" width="160" alt=""> | <img src="docs/studio/fingers-after.jpg" width="160" alt=""> |
+| Колокол стеклянной луны | Синяя обложка стала чёрной | `The cover keeps exactly the same colour as in the input image, the same hue and saturation, even in warm or dim light.` | Обложка снова синяя | <img src="docs/studio/color-before.jpg" width="160" alt=""> | <img src="docs/studio/color-after.jpg" width="160" alt=""> |
+| Пепел янтарного трона | Фамилия автора искажена: «Беперген» вместо «Есперген» | `The Cyrillic lettering on the front cover is copied letter for letter: the author "…" and the title "…".` | Фамилия написана верно, но не в каждом дубле | <img src="docs/studio/name-before.jpg" width="160" alt=""> | <img src="docs/studio/name-after.jpg" width="160" alt=""> |
+
+Что строками исправить не удалось: мелкое слово «ФЭНТЕЗИ» искажается почти всегда, на корешке бывают выдуманные буквы, а фамилию автора надо проверять глазами перед заменой на сайте.
+
+### Новые фото товаров
+
+| Книга в руках | Книга в комнате | Книгу читают в кофейне |
+|---|---|---|
+| <img src="docs/studio/final-hands.jpg" width="240" alt="Пепел янтарного трона в руках девушки"> | <img src="docs/studio/final-room.jpg" width="240" alt="Картограф забытых рек в гостиной"> | <img src="docs/studio/final-cafe.jpg" width="240" alt="Колокол стеклянной луны в кофейне"> |
+
+Картинки созданы нейросетью. Книги в лавке электронные, бумажная книга на фото — это оформление.
+
+## Что я теперь пишу в промпте сразу и почему
+
+_Здесь будут 2–3 предложения автора._
+
 ## Запуск
 
 ```bash
