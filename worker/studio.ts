@@ -1,6 +1,7 @@
 // Фотостудия: хранит исходные фото и версии в KV, переводит промпт и просит модель переделать фото.
 import { products } from '../src/data/products.ts'
 import type { StudioPhotos, StudioVersion } from '../src/types/studio.ts'
+import { checkPhoto } from './check.ts'
 import { MODEL as TRANSLATE_MODEL, type AiBinding } from './consultant.ts'
 
 export const IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
@@ -185,11 +186,28 @@ async function handleGenerate(request: Request, env: Env, productId: string): Pr
     prompt,
     promptEn,
     createdAt: new Date().toISOString(),
+    sourceId: source.id,
   }
   const index = await readIndex(env.PHOTOS, productId)
   index.versions.push(version)
   await env.PHOTOS.put(indexKey(productId), JSON.stringify(index))
   return json(await readState(env.PHOTOS, productId))
+}
+
+/** Сравнивает версию с исходным фото, из которого она сделана. */
+async function handleCheck(request: Request, env: Env, productId: string): Promise<Response> {
+  const body = await readBody(request)
+  const { source, versions } = await readIndex(env.PHOTOS, productId)
+  const version = versions.find(v => v.id === body.version)
+  if (!version) return json({ error: 'Такой версии нет' }, 404)
+
+  const read = (id: string) => env.PHOTOS.get(imageKey(productId, id), 'arrayBuffer')
+  const sourceId = version.sourceId ?? source?.id
+  const [original, result] = await Promise.all([sourceId ? read(sourceId) : null, read(version.id)])
+  if (!original || !result) return json({ error: 'Фото для проверки не найдено' }, 404)
+
+  const product = products.find(p => p.id === productId)!
+  return json({ answers: await checkPhoto(env.AI as unknown as AiBinding, original, result, product, version.prompt) })
 }
 
 /** version: id версии — поставить её на сайт, null — вернуть обычную обложку. */
@@ -234,7 +252,8 @@ export async function handlePhotos(request: Request, env: Env): Promise<Response
  * /api/studio/:товар                  GET   исходное фото и версии
  * /api/studio/:товар/source           PUT   загрузить исходное фото
  * /api/studio/:товар/generate         POST  создать версию
- * /api/studio/:товар/current          PUT   заменить фото на сайте
+ * /api/studio/:товар/check            POST  проверить версию по вопросам
+ * /api/studio/:товар/current         PUT   заменить фото на сайте
  */
 export async function handleStudio(request: Request, env: Env): Promise<Response> {
   const denied = await denyAccess(request, env)
@@ -254,6 +273,7 @@ export async function handleStudio(request: Request, env: Env): Promise<Response
     if (route === 'GET ') return json(await readState(env.PHOTOS, target))
     if (route === 'PUT source') return await handleSource(request, env, target)
     if (route === 'POST generate') return await handleGenerate(request, env, target)
+    if (route === 'POST check') return await handleCheck(request, env, target)
     if (route === 'PUT current') return await handleReplace(request, env, target)
     return json({ error: 'Не найдено' }, 404)
   } catch (error) {

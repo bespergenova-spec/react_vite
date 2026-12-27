@@ -14,6 +14,14 @@ export interface StudioVersion {
   /** перевод, который получила модель */
   promptEn: string
   createdAt: string
+  /** из какого исходного фото сделана; у старых версий не записано */
+  sourceId?: string
+}
+
+export interface CheckAnswer {
+  question: string
+  answer: 'да' | 'нет'
+  reason: string
 }
 
 export interface StudioPhotos {

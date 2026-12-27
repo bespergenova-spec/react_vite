@@ -11,7 +11,7 @@ import BookCover from '../components/BookCover'
 import { products } from '../data/products'
 import { coverToSource, fileToSource } from '../lib/studioImage'
 import { usePhotos } from '../store/photosContext'
-import type { StudioPhotos } from '../types/studio'
+import type { CheckAnswer, StudioPhotos } from '../types/studio'
 
 const PASSWORD_KEY = 'studio-password'
 
@@ -47,6 +47,8 @@ export default function Studio() {
   const [error, setError] = useState('')
   const [locked, setLocked] = useState(false)
   const [password, setPassword] = useState('')
+  const [checks, setChecks] = useState<Record<string, { answers?: CheckAnswer[]; error?: string }>>({})
+  const [checking, setChecking] = useState('')
   const coverRef = useRef<HTMLDivElement>(null)
   const { setPhoto } = usePhotos()
   const product = products.find(p => p.id === productId)!
@@ -124,6 +126,23 @@ export default function Studio() {
       const next = await api<StudioPhotos>(`${productId}/current`, jsonInit('PUT', { version }))
       setData(next)
       setPhoto(productId, next.versions.find(v => v.id === next.current)?.url ?? null)
+    })
+  }
+
+  // Ошибка проверки видна под той же картинкой, а не вверху страницы.
+  function check(version: string) {
+    setChecking(version)
+    run('Проверяю фото…', async () => {
+      setChecks(old => ({ ...old, [version]: {} }))
+      try {
+        const result = await api<{ answers: CheckAnswer[] }>(`${productId}/check`, jsonInit('POST', { version }))
+        setChecks(old => ({ ...old, [version]: result }))
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 401) throw reason
+        setChecks(old => ({ ...old, [version]: { error: (reason as Error).message } }))
+      } finally {
+        setChecking('')
+      }
     })
   }
 
@@ -221,6 +240,25 @@ export default function Studio() {
               <li key={version.id}>
                 <Card className="flex h-full flex-col gap-3 p-3">
                   <img src={version.url} alt={`Версия ${i + 1}: ${version.prompt}`} className="w-full rounded-lg" />
+                  <div role="status">
+                    {checking === version.id && <p className="text-sm text-muted-foreground">Проверяю фото…</p>}
+                    {checks[version.id]?.error && <p className="text-sm text-destructive">{checks[version.id].error}</p>}
+                    {checks[version.id]?.answers && (
+                      <ul aria-label={`Проверка версии ${i + 1}`} className="flex flex-col gap-2 text-sm">
+                        {checks[version.id].answers!.map((item, n) => (
+                          <li key={n}>
+                            <p className="text-muted-foreground">{item.question}</p>
+                            <p>
+                              <strong className={item.answer === 'нет' ? 'text-destructive' : undefined}>
+                                {item.answer === 'да' ? 'Да' : 'Нет'}.
+                              </strong>{' '}
+                              {item.reason}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-medium">Версия {i + 1}</p>
                     {data.current === version.id && <Badge>Сейчас на сайте</Badge>}
@@ -232,6 +270,9 @@ export default function Studio() {
                       <a href={version.url} download={`${productId}-v${i + 1}.${version.extension}`}>
                         <Download /> Скачать
                       </a>
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => check(version.id)}>
+                      Проверить
                     </Button>
                     <Button size="sm" disabled={busy !== '' || data.current === version.id} onClick={() => replace(version.id)}>
                       Заменить на сайте
