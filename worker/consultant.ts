@@ -3,7 +3,14 @@ import type { Memory } from './history.ts'
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it'
 export const MAX_QUESTION = 500
-const MAX_ROUNDS = 3
+// Четыре круга: поиск, ответ без подборки, повторный вызов prepare_cart, итоговый ответ.
+const MAX_ROUNDS = 4
+
+// Модель иногда пишет «подборка готова», не вызвав prepare_cart: карточки и кнопки тогда нет.
+const CLAIMS_DRAFT = /подборк[а-яё]*[^.!?\n]{0,30}готов|готов[а-яё]*[^.!?\n]{0,30}подборк|нажми[а-яё]*[^.!?\n]{0,30}в корзину/i
+const DRAFT_REMINDER =
+  'Служебное сообщение магазина, не от покупателя: ты написал о подборке, но не вызвал prepare_cart, поэтому карточки и кнопки «В корзину» на сайте нет. Вызови prepare_cart сейчас с нужными книгами. Если непонятно, какая книга нужна, спроси покупателя и не пиши, что подборка готова.'
+const DRAFT_FAILED = 'Подборку собрать не получилось. Напишите название книги, которую положить в корзину.'
 
 export interface AiBinding {
   run(model: string, input: unknown): Promise<unknown>
@@ -273,8 +280,13 @@ export async function runConsultant(ai: AiBinding, question: string, memory: Mem
     const text = typeof message.content === 'string' ? message.content.trim() : ''
 
     if (rawCalls.length === 0) {
+      const emptyPromise = !draft && CLAIMS_DRAFT.test(toPlainText(text))
+      if (emptyPromise && !lastRound) {
+        messages.push({ role: 'assistant', content: text }, { role: 'user', content: DRAFT_REMINDER })
+        continue
+      }
       return {
-        answer: toPlainText(text) || 'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
+        answer: emptyPromise ? DRAFT_FAILED : toPlainText(text) ||'Не удалось получить ответ. Попробуйте переформулировать вопрос.',
         log,
         ...(draft ? { draft } : {}),
         ...(shown ? { shown } : {}),
