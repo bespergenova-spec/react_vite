@@ -1,8 +1,10 @@
 // Фотостудия: хранит исходные фото и версии в KV, переводит промпт и просит модель переделать фото.
 import { products } from '../src/data/products.ts'
-import type { StudioPhotos, StudioVersion } from '../src/types/studio.ts'
-import { checkPhoto } from './check.ts'
+import type { StudioPhotos, StudioVersion, Tournament } from '../src/types/studio.ts'
+import { checkPhoto, MAX_LINE, writeFix } from './check.ts'
 import { MODEL as TRANSLATE_MODEL, type AiBinding } from './consultant.ts'
+import { coverText, PROMPT_RULES } from './rules.ts'
+import { improvePrompt, judge, JUDGES, rewritePrompt } from './tournament.ts'
 
 export const IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
 const MAX_PROMPT = 500
@@ -10,28 +12,8 @@ const MAX_PROMPT = 500
 const MAX_INPUT_SIDE = 511
 const MAX_SOURCE_BYTES = 2_000_000
 const OUTPUT_LONG_SIDE = 1152
-// Строки ниже добавляются к каждому промпту, каждая чинит одну найденную проблему (см. README).
-// Без первой товар сливается с фоном, особенно тёмный на тёмном.
-const KEEP_VISIBLE =
-  'The product from the input image must stand out clearly: it is large, in sharp focus and brightly lit, with strong contrast against the background. Make the background noticeably lighter than a dark product, or darker than a light product, softly blurred. This applies to any scene and time of day.'
-
-// Книга выходила плоской наклейкой со свечением, висящей в воздухе.
-const KEEP_SOLID =
-  'It is a real hardcover book of normal thickness, physically resting on a surface or held in hands, with natural shadows. It is not a flat card or sticker, and there is no glow or outline around it.'
-// Книга поворачивалась к камере пустой стороной, и обложка пропадала.
-const KEEP_FRONT =
-  'Its front cover, with the original design and title, faces the camera.'
-// Пальцы закрывали название.
-const KEEP_UNCOVERED =
-  'Every letter of the front cover is fully visible: the book is held or supported only by its bottom corners, and no finger or object reaches the title or the author name.'
-// Синяя обложка становилась чёрной или серой.
-const KEEP_COLOR =
-  'The cover keeps exactly the same colour as in the input image, the same hue and saturation, even in warm or dim light.'
-// Помогает не всегда: на корешке и обороте всё ещё бывают выдуманные буквы.
-const NO_NEW_TEXT =
-  'Do not invent any new text: the spine and the back cover are completely plain, without letters or symbols.'
-const PROMPT_RULES = [KEEP_VISIBLE, KEEP_SOLID, KEEP_FRONT, KEEP_UNCOVERED, KEEP_COLOR, NO_NEW_TEXT].join(' ')
-
+// Цепочка «Создать с проверкой» делает не больше 3 попыток, значит дописанных строк не больше 2.
+const MAX_EXTRA = 2
 const CURRENT_KEY = 'current'
 const indexKey = (productId: string) => `index:${productId}`
 const imageKey = (productId: string, id: string) => `image:${productId}:${id}`
@@ -61,12 +43,6 @@ function imageType(bytes: Uint8Array): 'image/png' | 'image/jpeg' | undefined {
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png'
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
   return undefined
-}
-
-// Буквы на обложке искажались («Есперген» превращалась в «Бесперген»), поэтому модели даётся точное написание.
-function coverText(productId: string): string {
-  const product = products.find(p => p.id === productId)!
-  return `The Cyrillic lettering on the front cover is copied letter for letter: the author "${product.author}" and the title "${product.title}".`
 }
 
 /** Размер результата: пропорции исходного фото, стороны кратны 16. */
@@ -107,6 +83,27 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
 function readPrompt(value: unknown): string | undefined {
   const prompt = typeof value === 'string' ? value.trim() : ''
   return prompt && prompt.length <= MAX_PROMPT * 3 ? prompt : undefined
+}
+
+/** Дописанные после проверок строки; всё лишнее отбрасывается. */
+function readExtra(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((line): line is string => typeof line === 'string' && line.trim() !== '')
+    .slice(0, MAX_EXTRA)
+    .map(line => line.trim().slice(0, MAX_LINE))
+}
+
+/** Пишет одну строку в промпт по ответам «нет». */
+async function handleFix(request: Request, env: Env): Promise<Response> {
+  const body = await readBody(request)
+  const promptEn = readPrompt(body.promptEn)
+  const problems = (Array.isArray(body.problems) ? body.problems : [])
+    .slice(0, 20)
+    .map(p => ({ question: readPrompt(p?.question), reason: String(p?.reason ?? '').slice(0, MAX_LINE) }))
+    .filter((p): p is { question: string; reason: string } => p.question !== undefined)
+  if (!promptEn || !problems.length) return json({ error: 'Нечего исправлять' }, 400)
+  return json({ line: await writeFix(env.AI as unknown as AiBinding, promptEn, readExtra(body.extra), problems) })
 }
 
 async function translate(ai: AiBinding, prompt: string): Promise<string> {
@@ -160,10 +157,12 @@ async function handleGenerate(request: Request, env: Env, productId: string): Pr
   const original = source && (await env.PHOTOS.get(imageKey(productId, source.id), 'arrayBuffer'))
   if (!source || !original) return json({ error: 'Сначала загрузите исходное фото' }, 409)
 
+  const extra = readExtra(body.extra)
   const size = outputSize(source.width, source.height)
   const form = new FormData()
   form.append('input_image_0', new Blob([original], { type: imageType(new Uint8Array(original)) }), 'source')
-  form.append('prompt', `${promptEn.replace(/[.\s]+$/, '')}. ${PROMPT_RULES} ${coverText(productId)}`)
+  const sentences = [promptEn, ...extra].map(line => `${line.replace(/[.\s]+$/, '')}.`)
+  form.append('prompt', [...sentences, PROMPT_RULES, coverText(productId)].join(' '))
   form.append('width', String(size.width))
   form.append('height', String(size.height))
   // Response нужен только чтобы получить поток формы и заголовок с её границей.
@@ -187,6 +186,7 @@ async function handleGenerate(request: Request, env: Env, productId: string): Pr
     promptEn,
     createdAt: new Date().toISOString(),
     sourceId: source.id,
+    ...(extra.length && { extra }),
   }
   const index = await readIndex(env.PHOTOS, productId)
   index.versions.push(version)
@@ -208,6 +208,56 @@ async function handleCheck(request: Request, env: Env, productId: string): Promi
 
   const product = products.find(p => p.id === productId)!
   return json({ answers: await checkPhoto(env.AI as unknown as AiBinding, original, result, product, version.prompt) })
+}
+
+async function handleRewrite(request: Request, env: Env, productId: string): Promise<Response> {
+  const promptEn = readPrompt((await readBody(request)).promptEn)
+  if (!promptEn) return json({ error: 'Напишите промпт' }, 400)
+  const product = products.find(p => p.id === productId)!
+  return json({ promptEn: await rewritePrompt(env.AI as unknown as AiBinding, promptEn, product.title) })
+}
+
+async function handleImprove(request: Request, env: Env, productId: string): Promise<Response> {
+  const body = await readBody(request)
+  const { versions } = await readIndex(env.PHOTOS, productId)
+  const version = versions.find(v => v.id === body.version)
+  if (!version?.sourceId) return json({ error: 'Такой версии нет' }, 404)
+
+  const read = (id: string) => env.PHOTOS.get(imageKey(productId, id), 'arrayBuffer')
+  const [original, result] = await Promise.all([read(version.sourceId), read(version.id)])
+  if (!original || !result) return json({ error: 'Фото не найдено' }, 404)
+  return json(await improvePrompt(env.AI as unknown as AiBinding, original, result, version.prompt, version.promptEn))
+}
+
+/** Один судья за запрос: лист с вариантами приходит из браузера. */
+async function handleVote(request: Request, env: Env): Promise<Response> {
+  const query = new URL(request.url).searchParams
+  const model = JUDGES[Number(query.get('judge'))]
+  const count = Number(query.get('count'))
+  const prompt = readPrompt(query.get('prompt'))
+  if (!model || !prompt || !Number.isInteger(count) || count < 2 || count > 10) return json({ error: 'Неверный запрос' }, 400)
+
+  const sheet = await request.arrayBuffer()
+  if (sheet.byteLength > MAX_SOURCE_BYTES || imageType(new Uint8Array(sheet)) !== 'image/jpeg') {
+    return json({ error: 'Нужен лист JPEG до 2 МБ' }, 400)
+  }
+  try {
+    return json({ model, ...(await judge(env.AI as unknown as AiBinding, model, sheet, count, prompt)) })
+  } catch (error) {
+    console.error('judge failed', model, error)
+    return json({ model, error: (error instanceof Error ? error.message : String(error)).slice(0, 200) })
+  }
+}
+
+async function handleTournament(request: Request, env: Env, productId: string): Promise<Response> {
+  const tournament = (await readBody(request)).tournament as Tournament | undefined
+  if (!tournament || !Array.isArray(tournament.entries) || JSON.stringify(tournament).length > 20_000) {
+    return json({ error: 'Неверный турнир' }, 400)
+  }
+  const index = await readIndex(env.PHOTOS, productId)
+  index.tournament = tournament
+  await env.PHOTOS.put(indexKey(productId), JSON.stringify(index))
+  return json(await readState(env.PHOTOS, productId))
 }
 
 /** version: id версии — поставить её на сайт, null — вернуть обычную обложку. */
@@ -253,6 +303,11 @@ export async function handlePhotos(request: Request, env: Env): Promise<Response
  * /api/studio/:товар/source           PUT   загрузить исходное фото
  * /api/studio/:товар/generate         POST  создать версию
  * /api/studio/:товар/check            POST  проверить версию по вопросам
+ * /api/studio/:товар/fix              POST  написать строку-исправление
+ * /api/studio/:товар/rewrite          POST  улучшить промпт для ветки Б
+ * /api/studio/:товар/improve          POST  найти проблему и переписать промпт
+ * /api/studio/:товар/vote             POST  голос одной модели-судьи
+ * /api/studio/:товар/tournament       PUT   сохранить турнир
  * /api/studio/:товар/current         PUT   заменить фото на сайте
  */
 export async function handleStudio(request: Request, env: Env): Promise<Response> {
@@ -274,6 +329,11 @@ export async function handleStudio(request: Request, env: Env): Promise<Response
     if (route === 'PUT source') return await handleSource(request, env, target)
     if (route === 'POST generate') return await handleGenerate(request, env, target)
     if (route === 'POST check') return await handleCheck(request, env, target)
+    if (route === 'POST fix') return await handleFix(request, env)
+    if (route === 'POST rewrite') return await handleRewrite(request, env, target)
+    if (route === 'POST improve') return await handleImprove(request, env, target)
+    if (route === 'POST vote') return await handleVote(request, env)
+    if (route === 'PUT tournament') return await handleTournament(request, env, target)
     if (route === 'PUT current') return await handleReplace(request, env, target)
     return json({ error: 'Не найдено' }, 404)
   } catch (error) {

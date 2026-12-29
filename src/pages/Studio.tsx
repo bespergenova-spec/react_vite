@@ -8,12 +8,23 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import BookCover from '../components/BookCover'
+import TournamentView from '../components/TournamentView'
 import { products } from '../data/products'
+import { contactSheet } from '../lib/contactSheet'
 import { coverToSource, fileToSource } from '../lib/studioImage'
 import { usePhotos } from '../store/photosContext'
-import type { CheckAnswer, StudioPhotos } from '../types/studio'
+import type { Branch, CheckAnswer, StudioPhotos, StudioVersion, Tournament, Vote } from '../types/studio'
 
 const PASSWORD_KEY = 'studio-password'
+const MAX_ATTEMPTS = 3
+const JUDGE_COUNT = 3
+
+interface Step {
+  version: StudioVersion
+  answers?: CheckAnswer[]
+  /** строка, дописанная в промпт по итогам этой проверки */
+  added?: string
+}
 
 class ApiError extends Error {
   status: number
@@ -38,6 +49,24 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
+function Answers({ answers, label }: { answers: CheckAnswer[]; label: string }) {
+  return (
+    <ul aria-label={label} className="flex flex-col gap-2 text-sm">
+      {answers.map((item, n) => (
+        <li key={n}>
+          <p className="text-muted-foreground">{item.question}</p>
+          <p>
+            <strong className={item.answer === 'нет' ? 'text-destructive' : undefined}>
+              {item.answer === 'да' ? 'Да' : 'Нет'}.
+            </strong>{' '}
+            {item.reason}
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function Studio() {
   const [productId, setProductId] = useState(products[0].id)
   const [data, setData] = useState<StudioPhotos | null>(null)
@@ -49,6 +78,8 @@ export default function Studio() {
   const [password, setPassword] = useState('')
   const [checks, setChecks] = useState<Record<string, { answers?: CheckAnswer[]; error?: string }>>({})
   const [checking, setChecking] = useState('')
+  const [steps, setSteps] = useState<Step[]>([])
+  const [variants, setVariants] = useState(2)
   const coverRef = useRef<HTMLDivElement>(null)
   const { setPhoto } = usePhotos()
   const product = products.find(p => p.id === productId)!
@@ -77,6 +108,7 @@ export default function Studio() {
     let stale = false
     setData(null)
     setTranslation('')
+    setSteps([])
     load(productId, () => stale)
     return () => {
       stale = true
@@ -104,17 +136,127 @@ export default function Studio() {
     setData(next)
   }
 
+  /** Готовит исходное фото и переводит промпт. */
+  async function prepare() {
+    setTranslation('')
+    // Пока своё фото не загружено, исходное — это обложка товара.
+    if (!data?.source) await saveSource(await coverToSource(coverRef.current!.querySelector('svg')!))
+    const { promptEn } = await api<{ promptEn: string }>('translate', jsonInit('POST', { prompt }))
+    setTranslation(promptEn)
+    return promptEn
+  }
+
+  async function generate(promptEn: string, extra: string[] = []) {
+    const next = await api<StudioPhotos>(`${productId}/generate`, jsonInit('POST', { prompt, promptEn, extra }))
+    setData(next)
+    return next.versions.at(-1)!
+  }
+
   function create(event: FormEvent) {
     event.preventDefault()
     run('Перевожу промпт…', async () => {
-      setTranslation('')
-      // Пока своё фото не загружено, исходное — это обложка товара.
-      if (!data?.source) await saveSource(await coverToSource(coverRef.current!.querySelector('svg')!))
-      const { promptEn } = await api<{ promptEn: string }>('translate', jsonInit('POST', { prompt }))
-      setTranslation(promptEn)
+      const promptEn = await prepare()
       setBusy('Создаю фото…')
-      setData(await api<StudioPhotos>(`${productId}/generate`, jsonInit('POST', { prompt, promptEn })))
+      await generate(promptEn)
     })
+  }
+
+  /** Рисует и проверяет, пока на все вопросы не будет «да», но не больше MAX_ATTEMPTS раз. */
+  function createChecked() {
+    run('Перевожу промпт…', async () => {
+      setSteps([])
+      const promptEn = await prepare()
+      const extra: string[] = []
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        const label = `Попытка ${attempt} из ${MAX_ATTEMPTS}:`
+        setBusy(`${label} создаю фото…`)
+        const version = await generate(promptEn, extra)
+        const step: Step = { version }
+        const show = () => setSteps(old => [...old.slice(0, attempt - 1), { ...step }])
+        show()
+
+        setBusy(`${label} проверяю…`)
+        const { answers } = await api<{ answers: CheckAnswer[] }>(`${productId}/check`, jsonInit('POST', { version: version.id }))
+        step.answers = answers
+        show()
+        setChecks(old => ({ ...old, [version.id]: { answers } }))
+
+        const problems = answers.filter(a => a.answer === 'нет')
+        if (!problems.length || attempt === MAX_ATTEMPTS) return
+        setBusy(`${label} дописываю промпт…`)
+        const { line } = await api<{ line: string }>(`${productId}/fix`, jsonInit('POST', { promptEn, extra, problems }))
+        extra.push(line)
+        step.added = line
+        show()
+      }
+    })
+  }
+
+  const saveTournament = async (tournament: Tournament) =>
+    setData(await api<StudioPhotos>(`${productId}/tournament`, jsonInit('PUT', { tournament })))
+
+  /** Три модели по очереди смотрят на один лист и называют победителя. */
+  async function vote(tournament: Tournament, state: StudioPhotos) {
+    const urls = tournament.order.map(id => state.versions.find(v => v.id === id)!.url)
+    const made = state.versions.find(v => v.id === tournament.order[0])!
+    const sheet = await contactSheet(`/api/photos/${productId}/${made.sourceId}`, urls)
+    const votes: Vote[] = []
+    for (let judge = 0; judge < JUDGE_COUNT; judge++) {
+      setBusy(`Голосует модель ${judge + 1} из ${JUDGE_COUNT}…`)
+      const query = new URLSearchParams({ judge: String(judge), count: String(urls.length), prompt: tournament.prompt })
+      const answer = await api<{ model: string; winner?: number; reason?: string; error?: string }>(
+        `${productId}/vote?${query}`,
+        { method: 'POST', body: sheet },
+      )
+      votes.push({
+        model: answer.model,
+        winner: answer.winner ? tournament.order[answer.winner - 1] : undefined,
+        reason: answer.reason,
+        error: answer.error,
+      })
+      await saveTournament({ ...tournament, votes: [...votes] })
+    }
+  }
+
+  function startTournament() {
+    run('Перевожу промпт…', async () => {
+      const promptEn = await prepare()
+      const tournament: Tournament = { prompt, entries: [], order: [], votes: [] }
+      const starts: Array<[Branch, string]> = [['А', promptEn]]
+      setBusy('ИИ правит промпт для ветки Б…')
+      const better = await api<{ promptEn: string }>(`${productId}/rewrite`, jsonInit('POST', { promptEn }))
+      starts.push(['Б', better.promptEn])
+
+      for (const [branch, start] of starts) {
+        let next = start
+        let problem: string | undefined
+        for (let i = 0; i <= variants; i++) {
+          if (i > 0) {
+            setBusy(`Ветка ${branch}: ИИ смотрит вариант ${i}…`)
+            const previous = tournament.entries.at(-1)!.versionId
+            const fix = await api<{ problem: string; promptEn: string }>(`${productId}/improve`, jsonInit('POST', { version: previous }))
+            next = fix.promptEn
+            problem = fix.problem
+          }
+          setBusy(`Ветка ${branch}: создаю вариант ${i + 1} из ${variants + 1}…`)
+          const version = await generate(next)
+          tournament.entries.push({ versionId: version.id, branch, problem })
+          await saveTournament({ ...tournament, entries: [...tournament.entries] })
+        }
+      }
+
+      // Перемешиваем, чтобы судьи не знали, где какая ветка.
+      tournament.order = tournament.entries.map(e => e.versionId)
+      for (let i = tournament.order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[tournament.order[i], tournament.order[j]] = [tournament.order[j], tournament.order[i]]
+      }
+      await vote(tournament, await api<StudioPhotos>(productId))
+    })
+  }
+
+  function revote() {
+    run('Собираю лист…', () => vote({ ...data!.tournament!, votes: [] }, data!))
   }
 
   function upload(file: File | undefined) {
@@ -192,7 +334,27 @@ export default function Studio() {
           onChange={e => setPrompt(e.target.value)}
           placeholder="Например: положи книгу на деревянный стол рядом со свечой"
         />
-        <Button type="submit" disabled={!data || busy !== '' || prompt.trim() === ''}>Создать</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!data || busy !== '' || prompt.trim() === ''}>Создать</Button>
+          <Button type="button" variant="outline" disabled={!data || busy !== '' || prompt.trim() === ''} onClick={createChecked}>
+            Создать с проверкой
+          </Button>
+          <Button type="button" variant="outline" disabled={!data || busy !== '' || prompt.trim() === ''} onClick={startTournament}>
+            Турнир картинок
+          </Button>
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          <Label htmlFor="studio-variants">Вариантов от ИИ в каждой ветке</Label>
+          <select
+            id="studio-variants"
+            value={variants}
+            disabled={busy !== ''}
+            onChange={e => setVariants(Number(e.target.value))}
+            className="rounded-md border bg-background px-2 py-1"
+          >
+            {[2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
 
         <p role="status" className="text-sm text-muted-foreground">{busy}</p>
         {translation && (
@@ -203,6 +365,44 @@ export default function Studio() {
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>
+
+      {steps.length > 0 && (
+        <section aria-labelledby="studio-steps" className="mt-8 flex flex-col gap-3">
+          <h2 id="studio-steps" className="font-heading text-2xl font-semibold">Шаги проверки</h2>
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {steps.map((step, i) => (
+              <li key={step.version.id}>
+                <Card className="flex h-full flex-col gap-3 p-3">
+                  <h3 className="text-sm font-medium">Попытка {i + 1}</h3>
+                  <img src={step.version.url} alt={`Попытка ${i + 1}: ${step.version.prompt}`} className="w-full rounded-lg" />
+                  {step.answers && <Answers answers={step.answers} label={`Проверка попытки ${i + 1}`} />}
+                  {step.added && (
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Дописано в промпт: </span>
+                      <span lang="en">{step.added}</span>
+                    </p>
+                  )}
+                  {step.answers?.every(a => a.answer === 'да') && <p className="text-sm font-medium">Все ответы «да».</p>}
+                  {i + 1 === MAX_ATTEMPTS && step.answers?.some(a => a.answer === 'нет') && (
+                    <p className="text-sm font-medium">Попытки закончились, ответы «нет» остались.</p>
+                  )}
+                </Card>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {data?.tournament && data.tournament.entries.length > 0 && (
+        <>
+          <TournamentView tournament={data.tournament} versions={data.versions} />
+          {data.tournament.order.length > 0 && (
+            <Button variant="outline" size="sm" className="mt-3" disabled={busy !== ''} onClick={revote}>
+              Проголосовать заново
+            </Button>
+          )}
+        </>
+      )}
 
       <div className="mt-8 grid gap-8 md:grid-cols-[minmax(0,16rem)_1fr]">
         <section aria-labelledby="studio-source" className="flex flex-col gap-3">
@@ -244,19 +444,7 @@ export default function Studio() {
                     {checking === version.id && <p className="text-sm text-muted-foreground">Проверяю фото…</p>}
                     {checks[version.id]?.error && <p className="text-sm text-destructive">{checks[version.id].error}</p>}
                     {checks[version.id]?.answers && (
-                      <ul aria-label={`Проверка версии ${i + 1}`} className="flex flex-col gap-2 text-sm">
-                        {checks[version.id].answers!.map((item, n) => (
-                          <li key={n}>
-                            <p className="text-muted-foreground">{item.question}</p>
-                            <p>
-                              <strong className={item.answer === 'нет' ? 'text-destructive' : undefined}>
-                                {item.answer === 'да' ? 'Да' : 'Нет'}.
-                              </strong>{' '}
-                              {item.reason}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
+                      <Answers answers={checks[version.id].answers!} label={`Проверка версии ${i + 1}`} />
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -264,7 +452,7 @@ export default function Studio() {
                     {data.current === version.id && <Badge>Сейчас на сайте</Badge>}
                   </div>
                   <p className="text-sm">{version.prompt}</p>
-                  <p lang="en" className="text-xs text-muted-foreground">{version.promptEn}</p>
+                  <p lang="en" className="text-xs text-muted-foreground">{[version.promptEn, ...(version.extra ?? [])].join(' + ')}</p>
                   <div className="mt-auto flex flex-wrap gap-2">
                     <Button asChild variant="outline" size="sm">
                       <a href={version.url} download={`${productId}-v${i + 1}.${version.extension}`}>

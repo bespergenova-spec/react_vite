@@ -2,11 +2,17 @@
 import type { CheckAnswer } from '../src/types/studio.ts'
 import questionsText from './check-questions.txt?raw'
 import { MODEL, type AiBinding } from './consultant.ts'
+import { PROMPT_RULES } from './rules.ts'
+
+export const MAX_LINE = 300
 
 export const QUESTIONS = questionsText
   .split('\n')
   .map(line => line.trim())
   .filter(line => line !== '' && !line.startsWith('#'))
+
+// Отдельный вопрос про общие правила из rules.ts: так они попадают и в проверку.
+const RULES_QUESTION = 'Общие правила для товара соблюдены?'
 
 const SYSTEM = [
   'Ты проверяешь фото товара, сделанное нейросетью. Первая картинка — исходное фото, вторая — новая.',
@@ -33,7 +39,7 @@ const SCHEMA = {
   required: ['answers'],
 }
 
-function dataUri(buffer: ArrayBuffer): string {
+export function dataUri(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer)
   let binary = ''
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
@@ -41,7 +47,7 @@ function dataUri(buffer: ArrayBuffer): string {
   return `data:${type};base64,${btoa(binary)}`
 }
 
-function parseAnswers(text: string): CheckAnswer[] {
+function parseAnswers(text: string, questions: string[]): CheckAnswer[] {
   // Модель иногда оборачивает JSON в ```json или пишет слова вокруг него.
   const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)
   let answers: unknown
@@ -50,10 +56,10 @@ function parseAnswers(text: string): CheckAnswer[] {
   } catch {
     throw new Error('модель ответила не по форме, нажмите «Проверить» ещё раз')
   }
-  if (!Array.isArray(answers) || answers.length !== QUESTIONS.length) {
+  if (!Array.isArray(answers) || answers.length !== questions.length) {
     throw new Error('модель ответила не на все вопросы, нажмите «Проверить» ещё раз')
   }
-  return QUESTIONS.map((question, i) => {
+  return questions.map((question, i) => {
     const { answer, reason } = (answers[i] ?? {}) as { answer?: unknown; reason?: unknown }
     const yes = typeof answer === 'string' ? answer.trim().toLowerCase() : ''
     if ((yes !== 'да' && yes !== 'нет') || typeof reason !== 'string') {
@@ -73,7 +79,8 @@ export async function checkPhoto(
 ): Promise<CheckAnswer[]> {
   if (QUESTIONS.length === 0) throw new Error('в файле worker/check-questions.txt нет вопросов')
 
-  const questions = QUESTIONS.map((question, i) => `${i + 1}. ${question}`).join('\n')
+  const all = [...QUESTIONS, RULES_QUESTION]
+  const questions = all.map((question, i) => `${i + 1}. ${question}`).join('\n')
   const output = (await ai.run(MODEL, {
     messages: [
       { role: 'system', content: SYSTEM },
@@ -86,17 +93,57 @@ export async function checkPhoto(
           { type: 'image_url', image_url: { url: dataUri(result) } },
           {
             type: 'text',
-            text: `Это книга «${product.title}», автор — ${product.author}.\nПромпт, по которому сделана новая картинка: «${prompt}».\n\nВопросы:\n${questions}`,
+            text: `Это книга «${product.title}», автор — ${product.author}.\nПромпт, по которому сделана новая картинка: «${prompt}».\nОбщие правила для товара (их добавляли к промпту): ${PROMPT_RULES}\n\nВопросы:\n${questions}`,
           },
         ],
       },
     ],
     temperature: 0.1,
-    max_completion_tokens: 200 + QUESTIONS.length * 150,
+    max_completion_tokens: 200 + all.length * 150,
     chat_template_kwargs: { enable_thinking: false },
     response_format: { type: 'json_schema', json_schema: { name: 'check', schema: SCHEMA } },
   })) as { choices?: Array<{ message?: { content?: unknown } }>; response?: unknown } | null
 
   const content = output?.choices?.[0]?.message?.content ?? output?.response
-  return parseAnswers(typeof content === 'string' ? content : JSON.stringify(content ?? ''))
+  return parseAnswers(typeof content === 'string' ? content : JSON.stringify(content ?? ''), all)
+}
+
+const FIX_SYSTEM = [
+  'You improve a prompt for an image editing model that redraws a product photo.',
+  'You get the original request, the lines already added and the problems found in the last picture.',
+  'Each problem is a checklist question answered "нет": a "да" answer is the goal, so the next picture must make that answer "да".',
+  'Reply with exactly one short English sentence to add to the prompt so that the problems do not happen again.',
+  'Say what the picture must show. Do not repeat or contradict the earlier lines. No quotes, no comments.',
+].join(' ')
+
+/** Одна строка для промпта про то, на что проверка ответила «нет». */
+export async function writeFix(
+  ai: AiBinding,
+  promptEn: string,
+  extra: string[],
+  problems: Array<{ question: string; reason: string }>,
+): Promise<string> {
+  const output = (await ai.run(MODEL, {
+    messages: [
+      { role: 'system', content: FIX_SYSTEM },
+      {
+        role: 'user',
+        content: [
+          `Request: ${promptEn}`,
+          `Lines already added: ${extra.join(' ') || 'none'}`,
+          'Problems (question — what was seen):',
+          ...problems.map(p => `- ${p.question} — ${p.reason}`),
+        ].join('\n'),
+      },
+    ],
+    temperature: 0.2,
+    max_completion_tokens: 200,
+    chat_template_kwargs: { enable_thinking: false },
+  })) as { choices?: Array<{ message?: { content?: unknown } }>; response?: unknown } | null
+
+  const content = output?.choices?.[0]?.message?.content ?? output?.response
+  const text = typeof content === 'string' ? content.replace(/^\s*thought\b/i, '') : ''
+  const line = text.trim().split('\n')[0].replace(/^["'\s-]+|["'\s]+$/g, '').slice(0, MAX_LINE)
+  if (!line) throw new Error('модель не написала, что исправить')
+  return line
 }
