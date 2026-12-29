@@ -23,6 +23,9 @@ export default function Header() {
           <Button asChild variant="ghost" size="sm">
             <Link to="/catalog">Книги</Link>
           </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/news">Новости</Link>
+          </Button>
         </nav>
 
         <div className="ml-auto flex items-center gap-1">

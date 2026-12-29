@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import BookCover from '../components/BookCover'
+import NewsRunPanel from '../components/NewsRunPanel'
 import TournamentView from '../components/TournamentView'
 import { products } from '../data/products'
 import { contactSheet } from '../lib/contactSheet'
@@ -18,6 +19,9 @@ import type { Branch, CheckAnswer, StudioPhotos, StudioVersion, Tournament, Vote
 const PASSWORD_KEY = 'studio-password'
 const MAX_ATTEMPTS = 3
 const JUDGE_COUNT = 3
+// Каждая ветка делает от 2 до 4 вариантов от ИИ, пока модели не понравится.
+const MIN_AI_VARIANTS = 2
+const MAX_AI_VARIANTS = 4
 
 interface Step {
   version: StudioVersion
@@ -79,7 +83,8 @@ export default function Studio() {
   const [checks, setChecks] = useState<Record<string, { answers?: CheckAnswer[]; error?: string }>>({})
   const [checking, setChecking] = useState('')
   const [steps, setSteps] = useState<Step[]>([])
-  const [variants, setVariants] = useState(2)
+  const [sizeQuestion, setSizeQuestion] = useState<{ question: string; answer: (value: string | null) => void } | null>(null)
+  const [size, setSize] = useState('')
   const coverRef = useRef<HTMLDivElement>(null)
   const { setPhoto } = usePhotos()
   const product = products.find(p => p.id === productId)!
@@ -218,30 +223,63 @@ export default function Studio() {
     }
   }
 
+  /** Задаёт владельцу один вопрос о размере; null — отменить турнир. */
+  async function askSize(): Promise<{ size?: string; line?: string } | null> {
+    setBusy('Смотрю, понятен ли размер товара…')
+    const found = await api<{ known: boolean; size: string; question: string }>(`${productId}/size`, jsonInit('POST', { prompt }))
+    let size = found.size
+    if (!found.known) {
+      setBusy('Нужен ваш ответ о размере товара.')
+      setSize('')
+      const answer = await new Promise<string | null>(resolve => setSizeQuestion({ question: found.question, answer: resolve }))
+      setSizeQuestion(null)
+      if (answer === null) return null
+      setBusy('Перевожу ответ…')
+      size = (await api<{ promptEn: string }>('translate', jsonInit('POST', { prompt: answer }))).promptEn
+    }
+    return { size, line: `Real size of the product: ${size.replace(/[.\s]+$/, '')}. Draw it in true proportion to everything around it` }
+  }
+
   function startTournament() {
     run('Перевожу промпт…', async () => {
       const promptEn = await prepare()
-      const tournament: Tournament = { prompt, entries: [], order: [], votes: [] }
-      const starts: Array<[Branch, string]> = [['А', promptEn]]
-      setBusy('ИИ правит промпт для ветки Б…')
-      const better = await api<{ promptEn: string }>(`${productId}/rewrite`, jsonInit('POST', { promptEn }))
-      starts.push(['Б', better.promptEn])
+      const measured = await askSize()
+      if (!measured) return
+      const tournament: Tournament = { prompt, size: measured.size, entries: [], order: [], votes: [], stopped: {} }
+      const base = measured.line ? [measured.line] : []
+      const save = () => saveTournament({ ...tournament, entries: [...tournament.entries], stopped: { ...tournament.stopped } })
+
+      setBusy('ИИ дописывает промпт для ветки Б…')
+      const better = await api<{ line: string }>(`${productId}/rewrite`, jsonInit('POST', { promptEn: [promptEn, ...base].join('. ') }))
+      const starts: Array<[Branch, string[]]> = [['А', base], ['Б', [...base, better.line]]]
 
       for (const [branch, start] of starts) {
-        let next = start
-        let problem: string | undefined
-        for (let i = 0; i <= variants; i++) {
-          if (i > 0) {
-            setBusy(`Ветка ${branch}: ИИ смотрит вариант ${i}…`)
-            const previous = tournament.entries.at(-1)!.versionId
-            const fix = await api<{ problem: string; promptEn: string }>(`${productId}/improve`, jsonInit('POST', { version: previous }))
-            next = fix.promptEn
-            problem = fix.problem
-          }
-          setBusy(`Ветка ${branch}: создаю вариант ${i + 1} из ${variants + 1}…`)
-          const version = await generate(next)
-          tournament.entries.push({ versionId: version.id, branch, problem })
-          await saveTournament({ ...tournament, entries: [...tournament.entries] })
+        let lines = start
+        setBusy(`Ветка ${branch}: создаю первый вариант…`)
+        let version = await generate(promptEn, lines)
+        let entry: Tournament['entries'][number] = { versionId: version.id, branch, added: start }
+        tournament.entries.push(entry)
+        await save()
+
+        // made — сколько вариантов ИИ уже сделал сверх первого.
+        for (let made = 0; ; made++) {
+          setBusy(`Ветка ${branch}: ИИ смотрит вариант ${made + 1}…`)
+          const verdict = await api<{ liked: boolean; problem: string; line: string }>(
+            `${productId}/improve`,
+            jsonInit('POST', { version: version.id }),
+          )
+          Object.assign(entry, { liked: verdict.liked, problem: verdict.problem })
+          const stop = made >= MIN_AI_VARIANTS && verdict.liked ? 'liked' : made === MAX_AI_VARIANTS ? 'limit' : undefined
+          if (stop) tournament.stopped![branch] = stop
+          await save()
+          if (stop) break
+
+          lines = [...lines, verdict.line]
+          setBusy(`Ветка ${branch}: создаю вариант ${made + 2}…`)
+          version = await generate(promptEn, lines)
+          entry = { versionId: version.id, branch, added: [verdict.line] }
+          tournament.entries.push(entry)
+          await save()
         }
       }
 
@@ -343,19 +381,6 @@ export default function Studio() {
             Турнир картинок
           </Button>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Label htmlFor="studio-variants">Вариантов от ИИ в каждой ветке</Label>
-          <select
-            id="studio-variants"
-            value={variants}
-            disabled={busy !== ''}
-            onChange={e => setVariants(Number(e.target.value))}
-            className="rounded-md border bg-background px-2 py-1"
-          >
-            {[2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </div>
-
         <p role="status" className="text-sm text-muted-foreground">{busy}</p>
         {translation && (
           <p className="text-sm">
@@ -365,6 +390,23 @@ export default function Studio() {
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>
+
+      {sizeQuestion && (
+        <form
+          onSubmit={event => {
+            event.preventDefault()
+            if (size.trim()) sizeQuestion.answer(size.trim())
+          }}
+          className="mt-4 flex max-w-2xl flex-col items-start gap-2 rounded-xl border-2 border-primary p-4"
+        >
+          <Label htmlFor="studio-size">{sizeQuestion.question}</Label>
+          <Input id="studio-size" autoFocus value={size} maxLength={200} onChange={e => setSize(e.target.value)} placeholder="Например: высота 21 см, ширина 14 см" />
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={!size.trim()}>Продолжить турнир</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => sizeQuestion.answer(null)}>Отменить</Button>
+          </div>
+        </form>
+      )}
 
       {steps.length > 0 && (
         <section aria-labelledby="studio-steps" className="mt-8 flex flex-col gap-3">
@@ -395,7 +437,7 @@ export default function Studio() {
 
       {data?.tournament && data.tournament.entries.length > 0 && (
         <>
-          <TournamentView tournament={data.tournament} versions={data.versions} />
+          <TournamentView tournament={data.tournament} versions={data.versions} source={data.source} />
           {data.tournament.order.length > 0 && (
             <Button variant="outline" size="sm" className="mt-3" disabled={busy !== ''} onClick={revote}>
               Проголосовать заново
@@ -472,6 +514,8 @@ export default function Studio() {
           </ul>
         </section>
       </div>
+
+      <NewsRunPanel start={() => api('news/run', jsonInit('POST', {}))} />
     </main>
   )
 }

@@ -1,6 +1,10 @@
 import { MAX_QUESTION, runConsultant, type AiBinding } from './consultant.ts'
 import { readMemory } from './history.ts'
+import type { NewsDesk } from './news/desk.ts'
+import { handleNews } from './news/routes.ts'
 import { handlePhotos, handleStudio } from './studio.ts'
+
+export { NewsDesk } from './news/desk.ts'
 
 // Вместе с вопросом приходят до 10 прошлых сообщений.
 const MAX_CHAT_BODY_CHARS = 48_000
@@ -40,12 +44,19 @@ async function handleConsultant(request: Request, env: Env): Promise<Response> {
   }
 }
 
+const newsDesk = (ctx: ExecutionContext): DurableObjectStub<NewsDesk> => ctx.exports.NewsDesk.getByName('main')
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/consultant') return handleConsultant(request, env)
     if (pathname === '/api/photos' || pathname.startsWith('/api/photos/')) return handlePhotos(request, env)
-    if (pathname.startsWith('/api/studio/')) return handleStudio(request, env)
+    if (pathname === '/api/news' || pathname.startsWith('/api/news/')) return handleNews(request, newsDesk(ctx))
+    if (pathname.startsWith('/api/studio/')) return handleStudio(request, env, newsDesk(ctx))
     return json({ error: 'Не найдено' }, 404)
+  },
+  // Раз в день по расписанию из cloudflare.config.ts.
+  async scheduled(_controller, _env, ctx) {
+    await newsDesk(ctx).start('cron')
   },
 } satisfies ExportedHandler<Env>

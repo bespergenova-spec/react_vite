@@ -3,17 +3,18 @@ import { products } from '../src/data/products.ts'
 import type { StudioPhotos, StudioVersion, Tournament } from '../src/types/studio.ts'
 import { checkPhoto, MAX_LINE, writeFix } from './check.ts'
 import { MODEL as TRANSLATE_MODEL, type AiBinding } from './consultant.ts'
+import { drawImage, imageType, sentences } from './image.ts'
+import type { NewsDesk } from './news/desk.ts'
 import { coverText, PROMPT_RULES } from './rules.ts'
-import { improvePrompt, judge, JUDGES, rewritePrompt } from './tournament.ts'
+import { addDetails, judge, JUDGES, measureSize, review } from './tournament.ts'
 
-export const IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
 const MAX_PROMPT = 500
 // Модель принимает фото меньше 512×512: браузер уменьшает их до отправки.
 const MAX_INPUT_SIDE = 511
 const MAX_SOURCE_BYTES = 2_000_000
 const OUTPUT_LONG_SIDE = 1152
-// Цепочка «Создать с проверкой» делает не больше 3 попыток, значит дописанных строк не больше 2.
-const MAX_EXTRA = 2
+// Дописанные строки: у ветки турнира это размер товара, строка ветки Б и до 4 исправлений.
+const MAX_EXTRA = 8
 const CURRENT_KEY = 'current'
 const indexKey = (productId: string) => `index:${productId}`
 const imageKey = (productId: string, id: string) => `image:${productId}:${id}`
@@ -37,12 +38,6 @@ async function readCurrent(kv: KVNamespace): Promise<Current> {
 async function readState(kv: KVNamespace, productId: string): Promise<StudioPhotos> {
   const [index, current] = await Promise.all([readIndex(kv, productId), readCurrent(kv)])
   return { ...index, current: current[productId] ?? null }
-}
-
-function imageType(bytes: Uint8Array): 'image/png' | 'image/jpeg' | undefined {
-  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png'
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
-  return undefined
 }
 
 /** Размер результата: пропорции исходного фото, стороны кратны 16. */
@@ -159,21 +154,12 @@ async function handleGenerate(request: Request, env: Env, productId: string): Pr
 
   const extra = readExtra(body.extra)
   const size = outputSize(source.width, source.height)
-  const form = new FormData()
-  form.append('input_image_0', new Blob([original], { type: imageType(new Uint8Array(original)) }), 'source')
-  const sentences = [promptEn, ...extra].map(line => `${line.replace(/[.\s]+$/, '')}.`)
-  form.append('prompt', [...sentences, PROMPT_RULES, coverText(productId)].join(' '))
-  form.append('width', String(size.width))
-  form.append('height', String(size.height))
-  // Response нужен только чтобы получить поток формы и заголовок с её границей.
-  const wrapped = new Response(form)
+  const bytes = await drawImage(env.AI as unknown as AiBinding, {
+    prompt: [sentences([promptEn, ...extra]), PROMPT_RULES, coverText(productId)].join(' '),
+    source: original,
+    ...size,
+  })
 
-  const output = (await (env.AI as unknown as AiBinding).run(IMAGE_MODEL, {
-    multipart: { body: wrapped.body, contentType: wrapped.headers.get('content-type') },
-  })) as { image?: unknown } | null
-  if (typeof output?.image !== 'string') throw new Error('модель не вернула картинку')
-
-  const bytes = Uint8Array.from(atob(output.image), char => char.charCodeAt(0))
   const type = imageType(bytes) ?? 'image/jpeg'
   const id = crypto.randomUUID()
   await env.PHOTOS.put(imageKey(productId, id), bytes, { metadata: { type } })
@@ -214,7 +200,18 @@ async function handleRewrite(request: Request, env: Env, productId: string): Pro
   const promptEn = readPrompt((await readBody(request)).promptEn)
   if (!promptEn) return json({ error: 'Напишите промпт' }, 400)
   const product = products.find(p => p.id === productId)!
-  return json({ promptEn: await rewritePrompt(env.AI as unknown as AiBinding, promptEn, product.title) })
+  return json({ line: await addDetails(env.AI as unknown as AiBinding, promptEn, `book "${product.title}"`) })
+}
+
+/** Понятен ли настоящий размер товара; если нет, турнир задаст один вопрос. */
+async function handleSize(request: Request, env: Env, productId: string): Promise<Response> {
+  const prompt = readPrompt((await readBody(request)).prompt)
+  if (!prompt) return json({ error: 'Напишите промпт' }, 400)
+  const { source } = await readIndex(env.PHOTOS, productId)
+  const original = source && (await env.PHOTOS.get(imageKey(productId, source.id), 'arrayBuffer'))
+  if (!original) return json({ error: 'Сначала загрузите исходное фото' }, 409)
+  const product = products.find(p => p.id === productId)!
+  return json(await measureSize(env.AI as unknown as AiBinding, original, prompt, product.title))
 }
 
 async function handleImprove(request: Request, env: Env, productId: string): Promise<Response> {
@@ -226,7 +223,14 @@ async function handleImprove(request: Request, env: Env, productId: string): Pro
   const read = (id: string) => env.PHOTOS.get(imageKey(productId, id), 'arrayBuffer')
   const [original, result] = await Promise.all([read(version.sourceId), read(version.id)])
   if (!original || !result) return json({ error: 'Фото не найдено' }, 404)
-  return json(await improvePrompt(env.AI as unknown as AiBinding, original, result, version.prompt, version.promptEn))
+  return json(
+    await review(env.AI as unknown as AiBinding, {
+      source: original,
+      result,
+      request: version.prompt,
+      prompt: sentences([version.promptEn, ...(version.extra ?? [])]),
+    }),
+  )
 }
 
 /** Один судья за запрос: лист с вариантами приходит из браузера. */
@@ -299,18 +303,20 @@ export async function handlePhotos(request: Request, env: Env): Promise<Response
 
 /**
  * /api/studio/translate               POST  перевести промпт
+ * /api/studio/news/run                POST  запустить выпуск новостей
  * /api/studio/:товар                  GET   исходное фото и версии
  * /api/studio/:товар/source           PUT   загрузить исходное фото
  * /api/studio/:товар/generate         POST  создать версию
  * /api/studio/:товар/check            POST  проверить версию по вопросам
  * /api/studio/:товар/fix              POST  написать строку-исправление
- * /api/studio/:товар/rewrite          POST  улучшить промпт для ветки Б
- * /api/studio/:товар/improve          POST  найти проблему и переписать промпт
+ * /api/studio/:товар/rewrite          POST  дописать строку для ветки Б
+ * /api/studio/:товар/size             POST  понятен ли размер товара
+ * /api/studio/:товар/improve          POST  оценить вариант и предложить строку
  * /api/studio/:товар/vote             POST  голос одной модели-судьи
  * /api/studio/:товар/tournament       PUT   сохранить турнир
  * /api/studio/:товар/current         PUT   заменить фото на сайте
  */
-export async function handleStudio(request: Request, env: Env): Promise<Response> {
+export async function handleStudio(request: Request, env: Env, desk: DurableObjectStub<NewsDesk>): Promise<Response> {
   const denied = await denyAccess(request, env)
   if (denied) return denied
 
@@ -318,6 +324,12 @@ export async function handleStudio(request: Request, env: Env): Promise<Response
   const route = `${request.method} ${action ?? ''}`
 
   try {
+    if (target === 'news' && route === 'POST run') {
+      // stories — сколько новостей сделать; меньше трёх нужно только для пробного запуска.
+      const stories = Number((await readBody(request)).stories) || undefined
+      if (!(await desk.start('button', stories))) return json({ error: 'Выпуск уже готовится' }, 409)
+      return json({ started: true })
+    }
     if (target === 'translate' && route === 'POST ') {
       const prompt = readPrompt((await readBody(request)).prompt)
       if (!prompt || prompt.length > MAX_PROMPT) return json({ error: `Промпт: от 1 до ${MAX_PROMPT} символов` }, 400)
@@ -331,6 +343,7 @@ export async function handleStudio(request: Request, env: Env): Promise<Response
     if (route === 'POST check') return await handleCheck(request, env, target)
     if (route === 'POST fix') return await handleFix(request, env)
     if (route === 'POST rewrite') return await handleRewrite(request, env, target)
+    if (route === 'POST size') return await handleSize(request, env, target)
     if (route === 'POST improve') return await handleImprove(request, env, target)
     if (route === 'POST vote') return await handleVote(request, env)
     if (route === 'PUT tournament') return await handleTournament(request, env, target)

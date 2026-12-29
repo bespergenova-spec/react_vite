@@ -10,6 +10,8 @@ import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 import Studio from './pages/Studio'
+import News from './pages/News'
+import NewsStory from './pages/NewsStory'
 import { PhotosProvider } from './store/photosContext'
 
 /** При переходе открывает страницу с начала или с нужного раздела (#path). */
@@ -47,6 +49,8 @@ export default function App() {
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/studio" element={<Studio />} />
+                <Route path="/news" element={<News />} />
+                <Route path="/news/:id" element={<NewsStory />} />
               </Routes>
             </div>
             <Footer />

@@ -38,7 +38,19 @@ export interface Vote {
 
 export interface Tournament {
   prompt: string
-  entries: Array<{ versionId: string; branch: Branch; problem?: string }>
+  entries: Array<{
+    versionId: string
+    branch: Branch
+    /** строки, дописанные на стрелке к этому варианту */
+    added?: string[]
+    /** что модель увидела не так в этом варианте */
+    problem?: string
+    liked?: boolean
+  }>
+  /** настоящий размер товара: увидела модель или ответил владелец */
+  size?: string
+  /** почему ветка остановилась */
+  stopped?: Partial<Record<Branch, 'liked' | 'limit'>>
   /** порядок вариантов на листе, который видели судьи */
   order: string[]
   votes: Vote[]
